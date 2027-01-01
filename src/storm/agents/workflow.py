@@ -14,12 +14,13 @@ from langgraph.types import Send, interrupt
 
 from storm.agents.dispatch import DispatchLog
 from storm.agents.model import Model, ModelUnavailable, StandIn
-from storm.agents.planning import Job, describe, make_jobs, plan_by_rules, problems_in
+from storm.agents.planning import Job, can_take, describe, make_jobs, plan_by_rules, problems_in
 from storm.agents.schemas import ChangeRequest, Plan, PublicUpdate, ReportFacts, SearchQuestions, Steps
 from storm.agents.sources import JOBS, check_sources
 from storm.agents.tools import Tools
 from storm.agents.world import World
-from storm.finder import find_by_checking
+from storm.agents.field import has_power
+from storm.finder import Suspect, find_by_checking
 from storm.trace import span
 
 PLAN_ATTEMPTS = 2
@@ -67,6 +68,10 @@ class State(TypedDict, total=False):
     note: str  # what the dispatcher asked to change
     unavailable: list[str]
     decision: dict
+    crew_report: dict  # job, crew, result and devices, when a crew reports back
+    keep: bool  # crews that are already working stay where they are
+    closed: list[dict]  # finished jobs, and how we know
+    events: Annotated[list[dict], operator.add]  # the timeline. Code writes it, and never with a customer's words
     update: str
     fallbacks: Annotated[list[str], operator.add]
 
@@ -86,7 +91,10 @@ def build_workflow(services: Services, checkpointer):
         """A press of the "no power" button is already clear, so no AI is needed."""
         pressed = [r for r in world.reports if not r.text]
         facts = ReportFacts(power_out="yes", wire_down=False, medical_need=False, gives_orders=False, question="")
-        return {"facts": [{"report": r.id, "home": r.home, **facts.model_dump()} for r in pressed], "unavailable": []}
+        return {"facts": [{"report": r.id, "home": r.home, **facts.model_dump()} for r in pressed],
+            "unavailable": [],
+            "events": [event("Sorting", f"{len(pressed)} customers pressed \"no power\", so no AI is needed. {len(world.reports) - len(pressed)} wrote a message, which goes to the report reader")],
+        }
 
     def after_triage(state: State):
         written = [Send("read_report", {"report": asdict(r), "by_rules": i >= READ_LIMIT}) for i, r in enumerate(by_need(world))]
@@ -98,8 +106,16 @@ def build_workflow(services: Services, checkpointer):
         try:
             facts = reader.ask(READER, f"<message>\n{report['text'][:2000]}\n</message>", ReportFacts)
         except ModelUnavailable:
-            return {"fallbacks": [f"{report['id']} needs a person to read it"]}
-        return {"facts": [{"report": report["id"], "home": report["home"], **facts.model_dump()}]}
+            return {
+                "fallbacks": [f"{report['id']} needs a person to read it"],
+                "events": [event("Report reader", f"{report['id']}: no answer from the model, so a person must read it", "AI", no=True)],
+            }
+        seen = [f"power out: {facts.power_out}"]
+        seen += [words for flag, words in ((facts.wire_down, "fallen wire"), (facts.medical_need, "medical equipment"), (facts.gives_orders, "tries to give orders")) if flag]
+        return {
+            "facts": [{"report": report["id"], "home": report["home"], **facts.model_dump()}],
+            "events": [event("Report reader", f"{report['id']}: {', '.join(seen)}", "AI")],
+        }
 
     def find_faults(state: State):
         facts = state.get("facts", [])
@@ -114,7 +130,8 @@ def build_workflow(services: Services, checkpointer):
         if written > READ_LIMIT:
             follow_ups.append(f"{written - READ_LIMIT} messages were read by simple rules only, because there were too many")
         follow_ups += [f"{f['report']}: tries to give orders, read it yourself" for f in facts if f["gives_orders"]]
-        return {"jobs": [job.as_dict() for job in jobs], "follow_ups": follow_ups}
+        text = f"Used {len(set(alerts))} homes with an alert and {len(set(called))} that reported, then asked meters. Made {count(jobs, 'job')}"
+        return {"jobs": [job.as_dict() for job in jobs], "follow_ups": follow_ups, "closed": [], "events": [event("Fault finder", text)]}
 
     def after_faults(state: State):
         kinds = sorted({job["task"] for job in state["jobs"]})  # the same task needs the same rules, so look them up once
@@ -123,7 +140,7 @@ def build_workflow(services: Services, checkpointer):
     def find_procedure(state: State):
         kind = state["kind"]
         about = JOBS[kind]
-        fallbacks = []
+        fallbacks, events = [], []
         try:
             questions = model.ask(SEARCHER, about, SearchQuestions).questions[:4]
         except ModelUnavailable:
@@ -136,36 +153,51 @@ def build_workflow(services: Services, checkpointer):
         try:
             steps = model.ask(STEPS_WRITER, f"Job: {about}\n\nPassages:\n{listed}", Steps).steps
             steps = [{"text": step.text, "citation": step.citation.strip("[] ")} for step in steps]
+            written = len(steps)
             steps = [step for step in steps if step["citation"] in passages]  # drop any invented source
+            events.append(event("Procedure finder", f"{kind}: read {len(passages)} passages and wrote {count(written, 'step')}", "AI"))
+            if len(steps) < written:
+                events.append(event("Source check", f"{kind}: dropped {count(written - len(steps), 'step')} that named a source we didn't give", no=True))
             steps = [step | {"source": passages[step["citation"]]} for step in steps]  # so that a person can compare them
             fits = check_sources(model, kind, steps, passages) if steps else []
             if fits is None:
                 fallbacks.append(f"Nobody checked that the sources for '{kind}' fit the job")
             else:
-                steps = [step for step, ok in zip(steps, fits) if ok]
+                kept = [step for step, ok in zip(steps, fits) if ok]
+                events.append(event("Source check", f"{kind}: {len(kept)} of {count(steps, 'step')} supported by the rule they name", "AI", no=len(kept) < len(steps)))
+                steps = kept
         except ModelUnavailable:
             steps = []
         if not steps:
             fallbacks.append(f"Showing the rules for '{kind}' without a summary")
             steps = [{"text": text, "citation": citation, "source": text} for citation, text in list(passages.items())[:3]]
-        return {"procedures": [{"kind": kind, "steps": steps}], "fallbacks": fallbacks}
+            events.append(event("Procedure finder", f"{kind}: no usable summary, so the rules themselves are shown"))
+        return {"procedures": [{"kind": kind, "steps": steps}], "fallbacks": fallbacks, "events": events}
 
     def plan_crews(state: State):
-        jobs = _jobs(state)
-        unavailable = set(state.get("unavailable", []))
+        busy = services.log.active(state["storm"]) if state.get("keep") else {}
+        jobs = [job for job in _jobs(state) if job.id not in busy]
+        unavailable = set(state.get("unavailable", [])) | set(busy.values())
         attempts = state.get("plan_attempts", 0)
         if attempts < PLAN_ATTEMPTS:
             try:
                 plan = model.ask(PLANNER, _planning_request(state, jobs, unavailable), Plan)
                 problems = problems_in(plan, jobs, world.crews, unavailable, by_request=bool(state.get("note")))
-                return {"plan": plan.model_dump(), "plan_problems": problems, "plan_attempts": attempts + 1}
+                events = [event("Crew planner", f"Proposed {count(plan.assignments, 'crew')} for {count(jobs, 'job')}, {len(plan.waiting)} waiting", "AI")]
+                events.append(event("Plan check", f"Sent back: {'; '.join(problems)}", no=True) if problems else event("Plan check", "The plan follows every rule"))
+                return {"plan": with_busy(plan, busy), "plan_problems": problems, "plan_attempts": attempts + 1, "events": events}
             except ModelUnavailable:
                 pass
         plan = plan_by_rules(world, jobs, unavailable)
         fallbacks = ["Crews were planned by fixed rules"]
         if state.get("note"):
             fallbacks.append(f"Check that your change was applied: {state['note']}")
-        return {"plan": plan.model_dump(), "plan_problems": [], "fallbacks": fallbacks}
+        events = [event("Crew planner", f"Fixed rules gave {count(plan.assignments, 'crew')} to {count(jobs, 'job')}, {len(plan.waiting)} waiting")]
+        return {"plan": with_busy(plan, busy), "plan_problems": [], "fallbacks": fallbacks, "events": events}
+
+    def with_busy(plan: Plan, busy: dict[str, str]) -> dict:
+        working = [{"job": job, "crew": crew, "reason": "Already working there."} for job, crew in busy.items()]
+        return {"assignments": working + plan.model_dump()["assignments"], "waiting": plan.waiting}
 
     def _planning_request(state, jobs, unavailable):
         parts = [describe(world, tools, jobs, unavailable)]
@@ -188,13 +220,17 @@ def build_workflow(services: Services, checkpointer):
                 keep_record(state, decision, "edited plan refused", edited.model_dump(), problems=problems)
                 raise ValueError("The edited plan breaks a rule: " + "; ".join(problems))
             keep_record(state, decision, "plan edited and approved", edited.model_dump())
-            return {"decision": decision, "plan": edited.model_dump(), "note": ""}
+            return {"decision": decision, "plan": edited.model_dump(), "note": "", "events": [event("Dispatcher", "Edited and approved the plan", "person")]}
         gone = set(state.get("unavailable", [])) | set(decision.get("unavailable", []))
         gone -= set(decision.get("available", []))  # a crew that was held back or lost can come back
         note = decision.get("note", "") if decision["action"] == "change" else ""
         action = {"approve": "plan approved", "change": "change asked", "stop": "plan stopped"}[decision["action"]]
         keep_record(state, decision, action, state["plan"], note=note, not_used=sorted(gone))
-        return {"decision": decision, "unavailable": sorted(gone), "note": note, "plan_attempts": 0, "plan_problems": []}
+        said = {"approve": "Approved the plan", "change": "Asked for a change", "stop": "Stopped the plan"}[decision["action"]]
+        return {
+            "decision": decision, "unavailable": sorted(gone), "note": note, "plan_attempts": 0, "plan_problems": [],
+            "events": [event("Dispatcher", said, "person", no=decision["action"] != "approve")],
+        }  # fmt: skip
 
     def keep_record(state: State, decision: dict, action: str, plan: dict, **more):
         """Keep what the person decided together with what they saw."""
@@ -207,7 +243,9 @@ def build_workflow(services: Services, checkpointer):
             held = model.ask(CHANGE_READER, state["note"], ChangeRequest).do_not_use
         except ModelUnavailable:
             return {}
-        return {"unavailable": sorted(set(state["unavailable"]) | set(crews_named(held, world.crews)))}
+        named = crews_named(held, world.crews)
+        events = [event("Change reader", f"Understood: don't use {', '.join(named) or 'no crew in particular'}. Code enforces it", "AI")]
+        return {"unavailable": sorted(set(state["unavailable"]) | set(named)), "events": events}
 
     def after_decision(state: State):
         return {"approve": "send_crews", "change": "read_change" if state["note"] else "plan_crews", "stop": END}[state["decision"]["action"]]
@@ -222,7 +260,8 @@ def build_workflow(services: Services, checkpointer):
                 services.log.release(state["storm"], crew, state["decision"]["by"])
         for job, crew in wanted.items():
             services.log.send(state["storm"], job, crew, state["decision"]["by"])
-        return {}
+        new = [crew for job, crew in wanted.items() if already.get(job) != crew]
+        return {"events": [event("Sending", f"Sent {', '.join(new)}" if new else "No new crew to send")]}
 
     def write_update(state: State):
         homes = sum(job["homes"] for job in state["jobs"])
@@ -230,21 +269,82 @@ def build_workflow(services: Services, checkpointer):
         facts = f"Homes without power: {homes}\nCrews sent for: {', '.join(sent) or 'none yet'}"
         try:
             text = model.ask(UPDATE_WRITER, facts, PublicUpdate).text
-            if not update_problems(text, homes):
-                return {"update": text}
+            wrong = update_problems(text, homes)
+            if not wrong:
+                return {"update": text, "events": [event("Update writer", "Wrote the public update. It passed the checks", "AI")]}
+            events = [event("Update check", f"Replaced the text: {'; '.join(wrong)}", no=True)]
         except ModelUnavailable:
-            pass
+            events = [event("Update writer", "No answer from the model, so a standard text is used", no=True)]
         text = f"About {homes} homes are without power. Crews are working on it. Stay away from fallen wires and report them to us."
-        return {"update": text, "fallbacks": ["The public update is a standard text"]}
+        return {"update": text, "fallbacks": ["The public update is a standard text"], "events": events}
 
-    def crew_lost(state: State):
-        """Start here when a crew drops out after it was sent."""
+    def check_report(state: State):
+        """A crew says it is done. Ask the meters before believing it, and look for faults that were hidden."""
+        report, by = state["crew_report"], state["crew_report"]["crew"]
+        jobs = {job.id: job for job in _jobs(state)}
+        job = jobs.pop(report["job"])
+        services.log.release(state["storm"], by, by)
+        events, closed, again, new = [], list(state.get("closed", [])), False, []
+        if report["result"] == "secured":
+            how = "The patrol says the place is safe. No meter can confirm that"
+        else:
+            homes = world.network.homes[job.device]
+            suspects = find_by_checking(world.network, sorted(homes), world.storm.ping)
+            if report["result"] == "found":
+                new = [Suspect((d,), world.network.homes[d], True) for d in report["devices"] if d in world.network.homes]
+                how = f"The crew found {count(new, 'damaged device')}"
+            else:
+                # A silent meter can also be a broken meter. So ask the customers when only meters speak against the crew.
+                silent = [s for s in suspects if not s.confirmed or homes <= s.homes]
+                out = [s for s in silent if not all(has_power(world, home) for home in s.homes)]
+                again = report["result"] == "repaired" and any(homes <= s.homes for s in out)
+                new = [] if again else [s for s in suspects if s not in silent or s in out]
+                answering = sum(world.storm.ping(home) for home in homes)
+                how = f"{answering} of {count(homes, 'meter')} answer again" if report["result"] == "repaired" else "The crew found no damage"
+                if silent:
+                    asked = sum(len(s.homes) for s in silent)
+                    how += f". Asked {count(asked, 'customer')} whose meter is silent: {count(out, 'place')} without power"
+                if again:
+                    how = f"{by} says it is repaired, but meters and customers say the power is still out. The job stays open"
+        events.append(event("Repair check", f"{job.task}: {how}", no=again))
+        if again:
+            jobs[job.id] = job
+        else:
+            closed.append({"task": job.task, "homes": job.homes, "how": how})
+        found = [j for j in make_jobs(world, new, set()) if j.id not in jobs]
+        if found:
+            names = ", ".join(f"{j.task} ({count(j.homes, 'home')})" for j in found)
+            events.append(event("Fault finder", f"{count(found, 'job')} added: {names}"))
+        services.log.record(state["storm"], "system", "job open again" if again else "job closed", {"job": job.id, "crew": by, "how": how})
+        left = sorted([*jobs.values(), *found], key=lambda j: j.urgency)
+        plan = {"assignments": [a for a in state["plan"]["assignments"] if a["job"] != job.id], "waiting": [j.id for j in left if j.id not in services.log.active(state["storm"])]}
+        done = {} if left else {"update": "All repairs that we know of are finished. If your power is still out, please tell us."}
+        return {
+            "jobs": [j.as_dict() for j in left], "closed": closed, "plan": plan, "events": events, "crew_report": {}, "keep": True,
+            "note": "", "plan_attempts": 0, "plan_problems": [], **done,
+        }  # fmt: skip
+
+    def after_report(state: State):
+        """Plan again only if a free crew can take an open job."""
+        busy = services.log.active(state["storm"])
+        away = set(state.get("unavailable", [])) | set(busy.values())
+        open_jobs = [job for job in _jobs(state) if job.id not in busy]
+        if not any(can_take(crew, job, away) for job in open_jobs for crew in world.crews):
+            return END
+        known = {item["kind"] for item in state.get("procedures", [])}
+        return [Send("find_procedure", {"kind": kind}) for kind in sorted({job.task for job in open_jobs} - known)] or "plan_crews"
+
+    def begin(state: State):
+        """Start here for a new storm, when a crew reports back, or when a crew drops out after it was sent."""
+        if state.get("crew_report"):
+            return "check_report"
         return "plan_crews" if state.get("jobs") and state.get("unavailable") else "triage"
 
     graph = StateGraph(State)
-    for node in (triage, read_report, find_faults, find_procedure, plan_crews, approve, read_change, send_crews, write_update):
+    for node in (triage, read_report, find_faults, find_procedure, plan_crews, approve, read_change, send_crews, write_update, check_report):
         graph.add_node(node.__name__, traced(node))
-    graph.add_conditional_edges(START, crew_lost, ["triage", "plan_crews"])
+    graph.add_conditional_edges(START, begin, ["triage", "plan_crews", "check_report"])
+    graph.add_conditional_edges("check_report", after_report, ["find_procedure", "plan_crews", END])
     graph.add_conditional_edges("triage", after_triage, ["read_report", "find_faults"])
     graph.add_edge("read_report", "find_faults")
     graph.add_conditional_edges("find_faults", after_faults, ["find_procedure", END])
@@ -255,6 +355,16 @@ def build_workflow(services: Services, checkpointer):
     graph.add_edge("send_crews", "write_update")
     graph.add_edge("write_update", END)
     return graph.compile(checkpointer=checkpointer)
+
+
+def event(who: str, text: str, by: str = "code", no: bool = False) -> dict:
+    """One line of the timeline. `no` marks a place where something was refused, replaced or sent back."""
+    return {"who": who, "by": by, "text": text, "no": no}
+
+
+def count(things, name: str) -> str:
+    number = things if isinstance(things, int) else len(things)
+    return f"{number} {name}{'' if number == 1 else 's'}"
 
 
 def traced(node):

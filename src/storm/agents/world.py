@@ -41,11 +41,11 @@ OUT_TEXTS = (
 )
 
 
-@dataclass(frozen=True)
+@dataclass
 class World:
     grid: Grid
     network: Network
-    storm: Storm
+    storm: Storm  # replaced when a crew repairs something
     crews: list[Crew]
     critical_sites: dict[str, str]  # home -> what it is
     reports: list[Report]

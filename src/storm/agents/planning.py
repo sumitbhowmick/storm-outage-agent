@@ -18,6 +18,11 @@ class Job:
     dark: bool = False  # for a reported fallen wire: the meter there is silent too, which makes the report more likely
 
     @property
+    def device(self) -> str:
+        """The protective device of a fault."""
+        return self.id.removeprefix("fault at ")
+
+    @property
     def skills(self) -> tuple[str, ...]:
         """Who may do it, best first. A line crew can also inspect, so a large outage never waits for a patrol."""
         return {"repair line": ("line",), "replace transformer": ("transformer",), "inspect": ("patrol", "line")}.get(self.task, ("patrol",))

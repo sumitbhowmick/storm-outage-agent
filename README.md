@@ -1,5 +1,7 @@
 # Storm Outage Response Agent
 
+[![tests](https://github.com/sumitbhowmick/storm-outage-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/sumitbhowmick/storm-outage-agent/actions/workflows/tests.yml)
+
 An AI system that helps an electricity company respond to a storm, built on a synthetic power grid.
 
 **This is a simulation.** It is not for real grid operations and never controls equipment. Early work in progress: see the [roadmap](ROADMAP.md).
@@ -29,7 +31,9 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 
 - **Agents:** four AI agents in a LangGraph workflow read customer reports, find safety rules with their sources, propose a crew plan and draft a public update. A person approves before anything is sent. [How it works, results and known problems](docs/agents.md).
 
-Next come a larger set of quality checks and a comparison with a single agent.
+- **Quality checks:** every change runs the full test set on GitHub. [What is checked](docs/quality-checks.md).
+
+Next comes a comparison of the four agents with a single agent on a real model.
 
 ## Layout
 

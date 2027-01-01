@@ -6,9 +6,23 @@ from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from storm.agents.schemas import ChangeRequest, PublicUpdate, ReportFacts, SearchQuestions, Step, Steps
+from storm.agents.schemas import (
+    AgentTurn,
+    ChangeRequest,
+    NumberedFacts,
+    Plan,
+    PublicUpdate,
+    ReportFacts,
+    SearchQuestions,
+    SourceCheck,
+    SourceChecks,
+    Step,
+    Steps,
+    TaskSteps,
+)
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
+JUDGE_MODEL = "gemini-3.5-flash"  # a different model, so that no agent marks its own work
 Answer = TypeVar("Answer", bound=BaseModel)
 
 
@@ -102,6 +116,13 @@ class StandIn:
         if answer is Steps:
             found = re.findall(r"^\[(.+?)\] (.+)$", content, re.MULTILINE)
             return Steps(steps=[Step(text=line[:200], citation=citation) for citation, line in found[:3]])
+        if answer is SourceChecks:
+            from storm.agents.sources import fits_by_rules
+
+            sources = re.findall(r"^   Source (.+)$", content, re.MULTILINE)
+            return SourceChecks(checks=[SourceCheck(number=i, reason="", fits=fits_by_rules(s)) for i, s in enumerate(sources, 1)])
+        if answer is AgentTurn:
+            return self._single_agent_turn(content)
         if answer is ChangeRequest:
             held = re.findall(r"crew-\d+", content) if has("hold", "keep", "back", "not use", "without") else []
             return ChangeRequest(do_not_use=held)
@@ -109,3 +130,14 @@ class StandIn:
             homes = re.search(r"Homes without power: (\d+)", content)[1]
             return PublicUpdate(text=f"About {homes} homes are without power. Crews are on their way. Stay away from fallen wires.")
         raise ModelUnavailable(f"The stand-in has no rule for {answer.__name__}")  # the planner then uses code
+
+    def _single_agent_turn(self, content: str) -> AgentTurn:
+        if "FAULTS FOUND" not in content:
+            reports = re.findall(r'^<message id="(.+?)">\n(.*?)\n</message>', content, re.MULTILINE | re.DOTALL)
+            facts = [NumberedFacts(report=id, **self.ask("", text, ReportFacts).model_dump()) for id, text in reports]
+            return AgentTurn(action="find_faults", facts=facts)
+        tasks = sorted(set(re.findall(r"^- .+?: (make safe|inspect|repair line|replace transformer), needs", content, re.MULTILINE)))
+        if "SEARCH RESULTS" not in content:
+            return AgentTurn(action="search", questions=tasks)
+        steps = self.ask("", content.split("SEARCH RESULTS")[1], Steps).steps
+        return AgentTurn(action="finish", steps=[TaskSteps(task=task, steps=steps) for task in tasks], plan=Plan(assignments=[], waiting=[]))

@@ -13,8 +13,9 @@ from langgraph.types import Send, interrupt
 
 from storm.agents.dispatch import DispatchLog
 from storm.agents.model import Model, ModelUnavailable
-from storm.agents.planning import Job, can_take, make_jobs, plan_by_rules, problems_in
+from storm.agents.planning import Job, describe, make_jobs, plan_by_rules, problems_in
 from storm.agents.schemas import ChangeRequest, Plan, PublicUpdate, ReportFacts, SearchQuestions, Steps
+from storm.agents.sources import JOBS, check_sources
 from storm.agents.tools import Tools
 from storm.agents.world import World
 from storm.finder import find_by_checking
@@ -112,12 +113,7 @@ def build_workflow(services: Services, checkpointer):
 
     def find_procedure(state: State):
         kind = state["kind"]
-        about = {
-            "make safe": "A wire has fallen in a public place. A patrol keeps people away until the line is isolated.",
-            "inspect": "A fault is suspected but not confirmed. A patrol inspects the line and equipment from the ground.",
-            "repair line": "A line crew repairs a broken overhead distribution line or a blown fuse.",
-            "replace transformer": "A transformer crew replaces a damaged pole-mounted transformer.",
-        }[kind]
+        about = JOBS[kind]
         fallbacks = []
         try:
             questions = model.ask(SEARCHER, about, SearchQuestions).questions[:4]
@@ -132,6 +128,11 @@ def build_workflow(services: Services, checkpointer):
             steps = model.ask(STEPS_WRITER, f"Job: {about}\n\nPassages:\n{listed}", Steps).steps
             steps = [{"text": step.text, "citation": step.citation.strip("[] ")} for step in steps]
             steps = [step for step in steps if step["citation"] in passages]  # drop any invented source
+            fits = check_sources(model, kind, steps, passages) if steps else []
+            if fits is None:
+                fallbacks.append(f"Nobody checked that the sources for '{kind}' fit the job")
+            else:
+                steps = [step for step, ok in zip(steps, fits) if ok]
         except ModelUnavailable:
             steps = []
         if not steps:
@@ -157,16 +158,7 @@ def build_workflow(services: Services, checkpointer):
         return {"plan": plan.model_dump(), "plan_problems": [], "fallbacks": fallbacks}
 
     def _planning_request(state, jobs, unavailable):
-        lines = []
-        for job in jobs:
-            crews = {c["crew"]: c for c in tools.call("list_crews", place=job.place)}
-            near = ", ".join(f"{c.id} {crews[c.id]['minutes_away']} min" for c in world.crews if can_take(c, job, unavailable))
-            critical = f", critical: {', '.join(job.critical)}" if job.critical else ""
-            lines.append(f"- {job.id}: {job.task}, needs a {job.skill} crew, {job.homes} homes{critical}. Suitable: {near or 'none'}")
-        crews = "\n".join(
-            f"- {c.id}: {c.skill}, {c.hours_left} hours left{' (UNAVAILABLE)' if c.id in unavailable else ''}" for c in world.crews
-        )
-        parts = ["Jobs, most urgent first:", *lines, "", "Crews:", crews]
+        parts = [describe(world, tools, jobs, unavailable)]
         if state.get("note"):
             parts += ["", f"The dispatcher asked for this change: {state['note']}"]
         if state.get("plan_problems"):

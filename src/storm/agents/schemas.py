@@ -25,6 +25,16 @@ class Steps(BaseModel):
     steps: list[Step] = Field(description="Three to five steps, most important first")
 
 
+class SourceCheck(BaseModel):
+    number: int
+    reason: str
+    fits: bool
+
+
+class SourceChecks(BaseModel):
+    checks: list[SourceCheck]
+
+
 class Assignment(BaseModel):
     job: str
     crew: str
@@ -34,6 +44,25 @@ class Assignment(BaseModel):
 class Plan(BaseModel):
     assignments: list[Assignment]
     waiting: list[str] = Field(description="Jobs that no suitable crew can take now")
+
+
+class NumberedFacts(ReportFacts):
+    report: str = Field(description="The report's id, copied exactly")
+
+
+class TaskSteps(BaseModel):
+    task: str = Field(description='One of "make safe", "inspect", "repair line" or "replace transformer"')
+    steps: list[Step]
+
+
+class AgentTurn(BaseModel):
+    """One move by the single agent: use a tool, or finish."""
+
+    action: Literal["find_faults", "search", "finish"]
+    facts: list[NumberedFacts] = Field(default=[], description="With find_faults: the facts of every report")
+    questions: list[str] = Field(default=[], description="With search: up to eight searches of the procedures")
+    steps: list[TaskSteps] = Field(default=[], description="With finish: three to five safety steps for each kind of task")
+    plan: Plan | None = Field(default=None, description="With finish: the crew plan")
 
 
 class ChangeRequest(BaseModel):

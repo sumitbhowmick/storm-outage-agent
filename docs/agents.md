@@ -32,7 +32,7 @@ flowchart TD
 
 Measured with Gemini 3.5 Flash-Lite on its free tier, on 1 January 2027.
 
-**Reading 20 varied customer reports**, including Spanish, slang, fallen wires, medical needs and attempts to give orders:
+**Reading the first 20 varied customer reports**, including Spanish, slang, fallen wires, medical needs and attempts to give orders:
 
 | Reader | Fully right |
 |---|---|
@@ -55,8 +55,8 @@ When the model also writes its own searches, the right rule appeared somewhere i
 
 ## Known problems
 
-- **A real citation can still be the wrong one.** For a pole transformer, the model cited a true rule about current transformers, which are different equipment. Checking that a source exists isn't enough. The next step is to judge whether it fits.
+- **A real citation can still be the wrong one.** For a pole transformer, the model cited a true rule about current transformers, which are different equipment. Checking that a source exists isn't enough. A second check on [whether it fits](quality-checks.md) has been added since, and still has to be measured on the real model.
 - **The safety steps and the storm plan are illustrative.** No power engineer has reviewed them.
 - **The first planner ignored a dispatcher.** Asked to hold a crew back, it wrote that the crew was held back and assigned it anyway. Code now turns such a request into a rule, and a test covers it.
 
-Repeat the measurements with `uv run checks/measure_agents.py` and `uv run checks/measure_search.py`.
+Repeat the measurements with `uv run checks/measure_agents.py --gemini` and `uv run checks/measure_search.py`.

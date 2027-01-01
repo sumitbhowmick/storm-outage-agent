@@ -44,6 +44,19 @@ def can_take(crew: Crew, job: Job, unavailable: set[str]) -> bool:
     return crew.id not in unavailable and crew.hours_left >= MINIMUM_HOURS and crew.skill == job.skill
 
 
+def describe(world: World, tools, jobs: list[Job], unavailable: set[str]) -> str:
+    """Write the jobs and crews out for a planner."""
+    lines = ["Jobs, most urgent first:"]
+    for job in jobs:
+        minutes = {c["crew"]: c["minutes_away"] for c in tools.call("list_crews", place=job.place)}
+        near = ", ".join(f"{c.id} {minutes[c.id]} min" for c in world.crews if can_take(c, job, unavailable))
+        critical = f", critical: {', '.join(job.critical)}" if job.critical else ""
+        lines.append(f"- {job.id}: {job.task}, needs a {job.skill} crew, {job.homes} homes{critical}. Suitable: {near or 'none'}")
+    lines += ["", "Crews:"]
+    lines += [f"- {c.id}: {c.skill}, {c.hours_left} hours left{' (UNAVAILABLE)' if c.id in unavailable else ''}" for c in world.crews]
+    return "\n".join(lines)
+
+
 def problems_in(plan: Plan, jobs: list[Job], crews: list[Crew], unavailable: set[str], by_request: bool = False) -> list[str]:
     """Explain each broken rule in words, so that the planner can fix it.
 

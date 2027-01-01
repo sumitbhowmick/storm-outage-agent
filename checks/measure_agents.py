@@ -1,7 +1,9 @@
-"""Compare the real model with the simple stand-in on customer reports, and measure AI-written searches.
+"""Compare the real model with the simple stand-in on reports, sources and dispatcher changes, and measure AI-written searches.
 
-Run: uv run checks/measure_agents.py   (makes about 46 calls to the free tier, so it takes about 4 minutes)
+Run: uv run checks/measure_agents.py --gemini   (about 90 calls, so it takes about 7 minutes on the free tier)
+     uv run checks/measure_agents.py            (stand-in only, no key needed)
 """
+import argparse
 import json
 import os
 import statistics
@@ -11,8 +13,9 @@ from dotenv import load_dotenv
 
 from storm.agents.model import Gemini, ModelUnavailable, StandIn
 from storm.agents.procedures import CombinedSearch, load_passages
-from storm.agents.schemas import ReportFacts, SearchQuestions
-from storm.agents.workflow import READER, SEARCHER
+from storm.agents.schemas import ChangeRequest, ReportFacts, SearchQuestions
+from storm.agents.sources import check_sources
+from storm.agents.workflow import CHANGE_READER, READER, SEARCHER
 
 ROOT = Path(__file__).parents[1]
 CASES = ROOT / "tests/cases"
@@ -39,6 +42,35 @@ def read_reports(model):
     return len(cases), right, perfect, mistakes
 
 
+def check_fit(model):
+    """One source at a time, so that one answer can't affect another."""
+    cases = json.loads((CASES / "sources.json").read_text(encoding="utf-8"))
+    text_of = {p.citation: p.text for p in load_passages()}
+    counts = {"good kept": 0, "good": 0, "bad caught": 0, "bad": 0}
+    mistakes = []
+    for case in cases:
+        answer = check_sources(model, case["job"], [{"text": case["step"], "citation": case["citation"]}], text_of)
+        right = answer == [case["fits"]]
+        counts["good" if case["fits"] else "bad"] += 1
+        counts["good kept" if case["fits"] else "bad caught"] += right
+        if not right:
+            mistakes.append(f"{case['step']} ({case['citation']}): should be {'kept' if case['fits'] else 'dropped'}")
+    return counts, mistakes
+
+
+def read_changes(model):
+    cases = json.loads((CASES / "changes.json").read_text(encoding="utf-8"))
+    mistakes = []
+    for case in cases:
+        try:
+            held = sorted(model.ask(CHANGE_READER, case["note"], ChangeRequest).do_not_use)
+        except ModelUnavailable:
+            held = None
+        if held != case["do_not_use"]:
+            mistakes.append(f"{case['note']}: {held}")
+    return len(cases), mistakes
+
+
 def search_with_model(model):
     cases = json.loads((CASES / "procedure_questions.json").read_text(encoding="utf-8"))
     search = CombinedSearch(load_passages())
@@ -52,20 +84,32 @@ def search_with_model(model):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--gemini", action="store_true")
+    options = parser.parse_args()
     load_dotenv(ROOT / ".env")
-    gemini = Gemini(os.environ["GEMINI_API_KEY"], calls_per_minute=14)
-    print("| Reader | Fully right | " + " | ".join(FIELDS) + " |\n|---|---|---|---|---|---|")
+    readers = {"Simple rules": StandIn()}
+    if options.gemini:
+        gemini = Gemini(os.environ["GEMINI_API_KEY"])
+        readers[gemini.model] = gemini
+    print("| Model | Reports fully right | Good sources kept | Bad sources caught | Dispatcher changes right |\n|---|---|---|---|---|")
     notes = []
-    for name, model in (("Simple rules", StandIn()), (gemini.model, gemini)):
-        total, right, perfect, mistakes = read_reports(model)
-        print(f"| {name} | {perfect} of {total} | " + " | ".join(str(right[field]) for field in FIELDS) + " |")
-        notes += [f"{name}: {m}" for m in mistakes]
+    for name, model in readers.items():
+        reports, _, perfect, wrong_reports = read_reports(model)
+        fit, wrong_sources = check_fit(model)
+        changes, wrong_changes = read_changes(model)
+        print(
+            f"| {name} | {perfect} of {reports} | {fit['good kept']} of {fit['good']} | {fit['bad caught']} of {fit['bad']} "
+            f"| {changes - len(wrong_changes)} of {changes} |"
+        )
+        notes += [f"{name}: {m}" for m in wrong_reports + wrong_sources + wrong_changes]
     print("\nMistakes\n" + "\n".join(f"- {note}" for note in notes))
-    total, found, missed = search_with_model(gemini)
-    print(f"\nSearch with AI-written questions: {sum(bool(p and p <= 5) for p in found)} of {total} in the top 5, {sum(map(bool, found))} anywhere")
-    print("Not in the top 5: " + "; ".join(missed))
-    seconds = [call["seconds"] for call in gemini.log]
-    print(f"\n{len(seconds)} calls, median {statistics.median(seconds):.1f} s, slowest {max(seconds):.1f} s")
+    if options.gemini:
+        total, found, missed = search_with_model(gemini)
+        print(f"\nSearch with AI-written questions: {sum(bool(p and p <= 5) for p in found)} of {total} in the top 5, {sum(map(bool, found))} anywhere")
+        print("Not in the top 5: " + "; ".join(missed))
+        seconds = [call["seconds"] for call in gemini.log]
+        print(f"\n{len(seconds)} calls, median {statistics.median(seconds):.1f} s, slowest {max(seconds):.1f} s")
 
 
 if __name__ == "__main__":

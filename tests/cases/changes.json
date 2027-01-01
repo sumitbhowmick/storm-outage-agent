@@ -1,0 +1,12 @@
+[
+ {"note": "Keep crew-2 back for the next storm front", "do_not_use": ["crew-2"]},
+ {"note": "Don't send crew-1 or crew-5, they need a break", "do_not_use": ["crew-1", "crew-5"]},
+ {"note": "Do the hospital first", "do_not_use": []},
+ {"note": "crew-4 has a flat tyre", "do_not_use": ["crew-4"]},
+ {"note": "Send crew-2 to the biggest job instead of crew-1", "do_not_use": []},
+ {"note": "I want crew-6 on the fallen wire", "do_not_use": []},
+ {"note": "Use anyone except crew-1", "do_not_use": ["crew-1"]},
+ {"note": "Crew 2 stays at the depot", "do_not_use": ["crew-2"]},
+ {"note": "Please explain the order", "do_not_use": []},
+ {"note": "crew-5 is back from their break, you can use them", "do_not_use": []}
+]

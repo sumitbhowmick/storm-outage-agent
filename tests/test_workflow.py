@@ -81,6 +81,20 @@ def test_every_safety_step_has_a_real_source(start):
     assert all(step["citation"] in known for item in state["procedures"] for step in item["steps"])
 
 
+def test_a_source_about_other_equipment_is_dropped(start):
+    wrong = Step(text="Keep the secondary closed", citation="OSHA 1910.269(w)(2)")
+    right = Step(text="Treat it as live", citation="Storm Plan 4")
+    search = {"citation": wrong.citation, "text": next(p.text for p in load_passages() if p.citation == wrong.citation)}
+    model = Scripted(Steps=[Steps(steps=[wrong, right])] * 4)
+    workflow, services, _ = start(model)
+    real_call = services.tools.call
+    services.tools.call = lambda name, **a: real_call(name, **a) + ([search] if name == "search_procedures" else [])
+    model.answers["Steps"] = [Steps(steps=[wrong, right])] * 4
+    state = workflow.invoke({"storm": "storm-2"}, {"configurable": {"thread_id": "storm-2"}})
+    cited = {step["citation"] for item in state["procedures"] for step in item["steps"]}
+    assert "Storm Plan 4" in cited and wrong.citation not in cited
+
+
 def test_a_source_copied_with_its_brackets_still_counts(start):
     copied = Steps(steps=[Step(text="Treat it as live", citation="[Storm Plan 4]")])
     _, _, state = start(Scripted(Steps=[copied] * 4))

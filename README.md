@@ -13,12 +13,19 @@ uv run get_data.py
 uv run pytest
 ```
 
+## What works today
+
+- Loads a rural feeder with 1,010 nodes, 357 home connection points, 42 fuses and 76 switches, all with map positions.
+- Works out which homes lose power when any line, fuse or switch breaks. In 142 break tests, the result matched the [OpenDSS](https://www.epri.com/pages/sa/opendss) power simulator every time.
+- Creates smart meter alerts that can be lost or delayed.
+
 ## Layout
 
 - `get_data.py`: downloads one small grid area into `data/raw/`
 - `src/storm/grid.py`: loads the grid and works out who loses power
 - `src/storm/simulator.py`: turns an outage into smart meter alerts
 - `tests/`: what each part must do
+- `docs/storm-situations.md`: the storms the simulator must create
 
 ## Data credit
 

@@ -59,9 +59,9 @@ def test_a_second_path_keeps_the_power_on():
 
 def test_a_node_without_a_position_is_reported(tmp_path):
     (tmp_path / "Buscoords.dss").write_text("a -79.5 36.2\n")
-    (tmp_path / "Lines.dss").write_text("New Line.l1 bus1=a.1 bus2=b.1 enabled=y Linecode=x\n")
+    (tmp_path / "Lines.dss").write_text("New Line.l1 Length=1 bus1=a.1 bus2=b.1 enabled=y Linecode=x\n")
     (tmp_path / "Transformers.dss").write_text("")
-    with pytest.raises(ValueError, match="No map position for: \\['b'\\]"):
+    with pytest.raises(ValueError, match="No map position for: b"):
         load_grid(tmp_path)
 
 
@@ -79,3 +79,11 @@ def test_equipment_is_read_from_the_files(tmp_path):
     assert grid.edges == [Edge("f1", "a", "b", "fuse", True), Edge("s1", "b", "c", "switch", False)]
     assert grid.homes == {"c"}
     assert homes_without_power(grid, set()) == {"c"}
+
+
+def test_the_whole_substation_has_power():
+    substation = FEEDER.parent
+    grid = load_grid(substation, *sorted(substation.glob("*--*")))
+    assert len(grid.homes) == 357 + 641
+    assert Counter(e.kind for e in grid.edges)["recloser"] == 4
+    assert homes_without_power(grid, set()) == set()

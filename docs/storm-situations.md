@@ -10,4 +10,4 @@ Each one should be repeatable from a seed, so that a fix can be tested on the sa
 | Noisy alerts | Alerts come late, twice, or from homes that still have power | Ignoring repeats and false alarms |
 | Many faults at once | Several unrelated faults start within minutes | Keeping faults apart, and deciding what comes first |
 
-The simulator can already lose and delay alerts. Repeated and false alerts, and storms with several faults, come next.
+The simulator now covers all five.

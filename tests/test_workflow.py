@@ -13,7 +13,7 @@ from storm.agents.planning import problems_in
 from storm.agents.procedures import KeywordSearch, load_passages
 from storm.agents.schemas import Assignment, Plan, PublicUpdate, ReportFacts, Step, Steps
 from storm.agents.tools import Tools, make_server
-from storm.agents.workflow import Services, _jobs, build_workflow, update_problems
+from storm.agents.workflow import Services, _jobs, build_workflow, crews_named, update_problems
 from storm.agents.world import Report, make_world
 
 CONFIG = {"configurable": {"thread_id": "storm-1"}}
@@ -141,6 +141,10 @@ def test_a_crew_the_dispatcher_holds_back_is_never_used(start):
     change = {"action": "change", "by": "dispatcher", "note": f"Keep {held} back for the next storm front"}
     state = workflow.invoke(Command(resume=change), CONFIG)
     assert held not in [a["crew"] for a in state["plan"]["assignments"]]
+
+
+def test_a_crew_name_is_understood_however_it_is_written(world):
+    assert crews_named(["Crew 2", "CREW-5", "crew 22"], world.crews) == ["crew-2", "crew-5"]
 
 
 def test_a_change_that_may_not_have_been_made_is_reported(start):

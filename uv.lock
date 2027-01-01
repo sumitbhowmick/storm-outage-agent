@@ -2343,10 +2343,13 @@ dependencies = [
     { name = "mcp" },
     { name = "python-dotenv" },
     { name = "qdrant-client" },
+    { name = "starlette" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx" },
     { name = "pytest" },
 ]
 
@@ -2359,10 +2362,15 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.4.1" },
     { name = "python-dotenv", specifier = ">=1.2.5" },
     { name = "qdrant-client", specifier = ">=1.21.0" },
+    { name = "starlette", specifier = ">=1.11.2" },
+    { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest" }]
+dev = [
+    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pytest" },
+]
 
 [[package]]
 name = "tenacity"

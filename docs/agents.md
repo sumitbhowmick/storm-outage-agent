@@ -49,13 +49,13 @@ Both of the model's mistakes marked a harmless message as trying to give orders.
 | Meaning | 21 of 26 |
 | Both, as used here | 22 of 26 |
 
-When the model also writes its own searches, the right rule appeared somewhere in the results for all 26, but still in the top 5 for only 22. The agent reads the whole list, so it can still pick the rule.
+When the model also writes its own searches, the results vary. In two runs the right rule was in the top 5 for 22 and 23 questions, and somewhere in the results for 26 and 24. The agent reads the whole list, so it can still pick the rule.
 
 **One full storm** with 5 faults and 47 customer reports took about 4 minutes and 38 model calls. Most of that time is deliberate waiting, to stay within a limit of 12 calls a minute.
 
 ## Known problems
 
-- **A real citation can still be the wrong one.** For a pole transformer, the model cited a true rule about current transformers, which are different equipment. Checking that a source exists isn't enough. A second check on [whether it fits](quality-checks.md) has been added since, and still has to be measured on the real model.
+- **A real citation can still be the wrong one.** For a pole transformer, the model cited a true rule about current transformers, which are different equipment. Checking that a source exists isn't enough. A second check on [whether it fits](quality-checks.md) has been added since, and catches most such cases, but not all.
 - **The safety steps and the storm plan are illustrative.** No power engineer has reviewed them.
 - **The first planner ignored a dispatcher.** Asked to hold a crew back, it wrote that the crew was held back and assigned it anyway. Code now turns such a request into a rule, and a test covers it.
 

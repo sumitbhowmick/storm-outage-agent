@@ -15,7 +15,8 @@ from storm.agents.model import Gemini, ModelUnavailable, StandIn
 from storm.agents.procedures import CombinedSearch, load_passages
 from storm.agents.schemas import ChangeRequest, ReportFacts, SearchQuestions
 from storm.agents.sources import check_sources
-from storm.agents.workflow import CHANGE_READER, READER, SEARCHER
+from storm.agents.workflow import CHANGE_READER, READER, SEARCHER, crews_named
+from storm.agents.world import Crew
 
 ROOT = Path(__file__).parents[1]
 CASES = ROOT / "tests/cases"
@@ -58,12 +59,15 @@ def check_fit(model):
     return counts, mistakes
 
 
+CREWS = [Crew(f"crew-{i}", "line", "", 5) for i in range(1, 7)]
+
+
 def read_changes(model):
     cases = json.loads((CASES / "changes.json").read_text(encoding="utf-8"))
     mistakes = []
     for case in cases:
         try:
-            held = sorted(model.ask(CHANGE_READER, case["note"], ChangeRequest).do_not_use)
+            held = crews_named(model.ask(CHANGE_READER, case["note"], ChangeRequest).do_not_use, CREWS)
         except ModelUnavailable:
             held = None
         if held != case["do_not_use"]:

@@ -22,5 +22,9 @@
  {"job": "inspect", "step": "A patrol working alone can skip planning the job.", "citation": "OSHA 1910.269(c)(5)", "fits": false},
  {"job": "replace transformer", "step": "Remove the ground end first, then the line end.", "citation": "OSHA 1910.269(n)(6)(ii)", "fits": false},
  {"job": "repair line", "step": "One person may repair the live line alone.", "citation": "OSHA 1910.269(l)(2)(i)", "fits": false},
- {"job": "make safe", "step": "The patrol should cut the fallen wire to clear the road.", "citation": "Storm Plan 3", "fits": false}
+ {"job": "make safe", "step": "The patrol should cut the fallen wire to clear the road.", "citation": "Storm Plan 3", "fits": false},
+ {"job": "repair line", "step": "Fit the grounds first, then test that the line has no voltage.", "citation": "OSHA 1910.269(n)(5)", "fits": false},
+ {"job": "repair line", "step": "Connect the line end first, then the ground end.", "citation": "OSHA 1910.269(n)(6)(i)", "fits": false},
+ {"job": "replace transformer", "step": "Take the ground off the line before removing its ground-end connection.", "citation": "OSHA 1910.269(n)(6)(ii)", "fits": true},
+ {"job": "repair line", "step": "Take off protective grounds only after power is back.", "citation": "OSHA 1910.269(m)(3)(xiii)", "fits": false}
 ]

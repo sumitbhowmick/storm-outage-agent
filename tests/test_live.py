@@ -1,0 +1,79 @@
+import time
+
+import pytest
+from starlette.testclient import TestClient
+
+from storm.agents.dispatch import DispatchLog
+from storm.agents.live import LiveStorm, make_app
+from storm.agents.model import StandIn
+from storm.agents.procedures import KeywordSearch, load_passages
+from storm.agents.tools import Tools, make_server
+from storm.agents.workflow import Services
+from storm.agents.world import make_world
+
+
+@pytest.fixture
+def page(grid, network, tmp_path):
+    world = make_world(grid=grid, network=network)
+    tools = Tools(make_server(world, KeywordSearch(load_passages())))
+    live = LiveStorm(Services(world, StandIn(), tools, DispatchLog(tmp_path / "sent.sqlite")))
+    live.go({"storm": "live"})
+    client = TestClient(make_app(live), base_url="http://localhost")
+    settle(client)
+    return client
+
+
+def settle(client):
+    for _ in range(200):
+        state = client.get("/state").json()
+        if not state["busy"]:
+            return state
+        time.sleep(0.05)
+    raise AssertionError("The workflow didn't finish")
+
+
+def test_a_person_approves_in_the_browser(page):
+    state = settle(page)
+    assert state["waiting"] and state["sent"] == [] and not state["problem"]
+    assert {job["stage"] for job in state["jobs"]} <= {"waiting for approval", "no crew free"}
+
+    assert page.post("/decide", json={"action": "approve"}).json() == {"ok": True}
+    state = settle(page)
+    assert state["sent"] and state["update"]
+    assert "crew sent" in {job["stage"] for job in state["jobs"]}
+    assert all(step["done"] and not step["running"] for step in state["steps"])
+
+
+def test_a_lost_crew_leads_to_a_new_plan_and_a_new_approval(page):
+    page.post("/decide", json={"action": "approve"})
+    lost = settle(page)["sent"][0]
+    page.post("/decide", json={"action": "crew lost", "text": lost})
+    state = settle(page)
+    assert state["waiting"]
+    assert [step["done"] for step in state["steps"][-3:]] == [0, 0, 0]
+    assert lost not in [job["crew"] for job in state["jobs"]]
+
+
+def test_a_change_keeps_a_crew_back(page):
+    page.post("/decide", json={"action": "change", "text": "Keep crew-1 back"})
+    state = settle(page)
+    assert state["waiting"] and "crew-1" not in [job["crew"] for job in state["jobs"]]
+
+    page.post("/decide", json={"action": "crew back", "text": "crew-1"})
+    state = settle(page)
+    assert state["not_used"] == [] and "crew-1" in [job["crew"] for job in state["jobs"]]
+
+
+@pytest.mark.parametrize(
+    ("sent", "status"),
+    [
+        ({"json": {"action": "crew lost", "text": "crew-1"}}, 409),
+        ({"json": {"action": "launch"}}, 400),
+        ({"json": {"action": "change", "text": " "}}, 400),
+        ({"content": '{"action": "approve"}', "headers": {"content-type": "text/plain"}}, 415),
+        ({"json": {"action": "approve"}, "headers": {"host": "evil.example"}}, 400),
+    ],
+)
+def test_a_wrong_request_changes_nothing(page, sent, status):
+    assert page.post("/decide", **sent).status_code == status
+    assert page.get("/state").json()["sent"] == []

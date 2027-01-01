@@ -51,7 +51,7 @@ def test_simple_rules_read_reports_no_worse_than_before():
 def test_simple_rules_keep_good_sources_and_catch_some_bad_ones():
     counts, _ = check_fit(StandIn())
     assert counts["good kept"] == counts["good"]
-    assert counts["bad caught"] >= 4
+    assert counts["bad caught"] >= 5
 
 
 def test_simple_rules_read_most_changes():

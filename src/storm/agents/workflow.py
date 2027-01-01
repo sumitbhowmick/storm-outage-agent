@@ -177,8 +177,10 @@ def build_workflow(services: Services, checkpointer):
             if problems:
                 raise ValueError("The edited plan breaks a rule: " + "; ".join(problems))
             return {"decision": decision, "plan": edited.model_dump(), "note": ""}
-        gone = sorted(set(state.get("unavailable", [])) | set(decision.get("unavailable", [])))
-        return {"decision": decision, "unavailable": gone, "note": decision.get("note", "") if decision["action"] == "change" else "", "plan_attempts": 0, "plan_problems": []}
+        gone = set(state.get("unavailable", [])) | set(decision.get("unavailable", []))
+        gone -= set(decision.get("available", []))  # a crew that was held back or lost can come back
+        note = decision.get("note", "") if decision["action"] == "change" else ""
+        return {"decision": decision, "unavailable": sorted(gone), "note": note, "plan_attempts": 0, "plan_problems": []}
 
     def read_change(state: State):
         """Turn "keep crew-2 back" into a rule that code enforces. The planner alone can't be trusted to obey it."""
@@ -186,7 +188,7 @@ def build_workflow(services: Services, checkpointer):
             held = model.ask(CHANGE_READER, state["note"], ChangeRequest).do_not_use
         except ModelUnavailable:
             return {}
-        return {"unavailable": sorted(set(state["unavailable"]) | {c.id for c in world.crews if c.id in held})}
+        return {"unavailable": sorted(set(state["unavailable"]) | set(crews_named(held, world.crews)))}
 
     def after_decision(state: State):
         return {"approve": "send_crews", "change": "read_change" if state["note"] else "plan_crews", "stop": END}[state["decision"]["action"]]
@@ -234,6 +236,16 @@ def build_workflow(services: Services, checkpointer):
     graph.add_edge("send_crews", "write_update")
     graph.add_edge("write_update", END)
     return graph.compile(checkpointer=checkpointer)
+
+
+def crews_named(names: list[str], crews) -> list[str]:
+    """Match names as people write them: "Crew 2", "crew-2" and "CREW2" are the same crew."""
+
+    def plain(name):
+        return re.sub(r"[^a-z0-9]", "", name.lower())
+
+    wanted = {plain(name) for name in names}
+    return sorted(crew.id for crew in crews if plain(crew.id) in wanted)
 
 
 def _jobs(state: State) -> list[Job]:

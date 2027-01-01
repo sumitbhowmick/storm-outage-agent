@@ -23,6 +23,8 @@ from storm.agents.schemas import (
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 JUDGE_MODEL = "gemini-3.5-flash"  # a different model, so that no agent marks its own work
+FAILURES_BEFORE_PAUSE = 5
+PAUSE_SECONDS = 60
 Answer = TypeVar("Answer", bound=BaseModel)
 
 
@@ -35,15 +37,18 @@ class Model(Protocol):
 
 
 class Gemini:
-    def __init__(self, key: str, model: str = GEMINI_MODEL, calls_per_minute: int = 12, timeout_seconds: int = 30):
+    def __init__(self, key: str, model: str = GEMINI_MODEL, calls_per_minute: int = 12, timeout_seconds: int = 30, address: str | None = None):
         from google import genai
 
-        self.client = genai.Client(api_key=key, http_options={"timeout": timeout_seconds * 1000, "retry_options": {"attempts": 1}})
+        self.client = genai.Client(api_key=key, http_options={"timeout": timeout_seconds * 1000, "retry_options": {"attempts": 1}, "base_url": address})
         self.model = model
         self.gap = 60 / calls_per_minute
         self.next_call = 0.0
         self.lock = threading.Lock()
         self.log: list[dict] = []
+        self.failures: list[str] = []
+        self.in_a_row = 0
+        self.paused_until = 0.0
 
     def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer:
         from google.genai import errors
@@ -56,6 +61,8 @@ class Gemini:
         }
         problem = None
         for attempt in range(3):
+            if time.monotonic() < self.paused_until:  # it just failed many times, so don't make people wait for it again
+                raise ModelUnavailable(f"Paused after {FAILURES_BEFORE_PAUSE} failures in a row")
             self._wait_for_turn()
             started = time.perf_counter()
             try:
@@ -63,6 +70,7 @@ class Gemini:
                 result = answer.model_validate_json(reply.text or "")
             except (errors.APIError, ValidationError, OSError) as error:
                 problem = error
+                self._failed(f"{getattr(error, 'code', type(error).__name__)}: {str(error)[:1500]}")
                 if isinstance(error, errors.ClientError) and error.code != 429:
                     break
                 time.sleep(2**attempt * 2)
@@ -71,7 +79,9 @@ class Gemini:
                 if "timeout" not in type(error).__name__.lower():
                     raise
                 problem = error
+                self._failed(type(error).__name__)
                 continue
+            self.in_a_row = 0
             usage = reply.usage_metadata
             self.log.append({
                 "answer": answer.__name__,
@@ -81,6 +91,14 @@ class Gemini:
             })
             return result
         raise ModelUnavailable(f"{type(problem).__name__}: {str(problem)[:300]}")
+
+    def _failed(self, problem: str):
+        with self.lock:
+            self.failures.append(problem)
+            self.in_a_row += 1
+            if self.in_a_row >= FAILURES_BEFORE_PAUSE:
+                self.paused_until = time.monotonic() + PAUSE_SECONDS
+                self.in_a_row = 0
 
     def _wait_for_turn(self):
         """Space calls out so that the free tier's limit per minute isn't reached."""

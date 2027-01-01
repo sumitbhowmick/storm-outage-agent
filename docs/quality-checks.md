@@ -12,7 +12,7 @@ To see whether the tests notice real damage, I broke the code in eight ways. The
 |---|---|---|
 | [Customer reports](../tests/cases/reports.json) | 30 | Reading slang, Spanish, danger, medical needs and attempts to give orders |
 | [Procedure questions](../tests/cases/procedure_questions.json) | 26 | Finding the right rule |
-| [Sources](../tests/cases/sources.json) | 24 | Noticing when a real rule doesn't support the step or is about other equipment |
+| [Sources](../tests/cases/sources.json) | 28 | Noticing when a real rule doesn't support the step or is about other equipment |
 | [Dispatcher changes](../tests/cases/changes.json) | 10 | Understanding which crews must not be used |
 | Simulated storms | 10 | Every plan follows every rule |
 
@@ -20,7 +20,23 @@ The same author wrote the cases and the expected answers. People still need to r
 
 ## Does the source fit?
 
-A model can cite a real rule that is about the wrong equipment. A separate check now reads each step beside its source and drops the ones that don't fit. Simple rules keep all 14 good sources but catch only 5 of the 10 bad ones. They notice other equipment, but not a source that says the opposite of the step. The real model's result will be added here.
+A model can cite a real rule that is about the wrong equipment. A separate check now reads each step beside its source and drops the ones that don't fit. First results, on 24 cases:
+
+| Checker | Good sources kept | Bad sources caught |
+|---|---|---|
+| Simple rules | 14 of 14 | 5 of 10 |
+| Gemini 3.5 Flash-Lite | 14 of 14 | 8 of 10 |
+
+One miss was dangerous. The step said to remove the ground end first, and the rule says the opposite. I told the checker to compare the order of actions and added four new cases about order. With 28 cases it then kept all 15 good sources in two runs, and caught 11 and 12 of the 13 bad ones. **The dangerous step still passed in one of the two runs.** So this check lowers the risk and does not remove it. A person who knows the work must still read the steps.
+
+## Reading reports and dispatcher changes
+
+| Reader | Reports fully right | Dispatcher changes right |
+|---|---|---|
+| Simple rules | 14 of 30 | 5 of 10 |
+| Gemini 3.5 Flash-Lite | 27 of 30 | 9 of 10 |
+
+All three misread reports were harmless messages marked as giving orders, so a person reads them. The one wrong change was a real fault in my code. The model answered "Crew 2", the code looked for "crew-2", and the crew would have been used. Names are now matched however they are written.
 
 ## Four agents or one?
 

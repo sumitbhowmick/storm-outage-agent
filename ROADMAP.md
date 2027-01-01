@@ -33,8 +33,8 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - [x] **Agents:** go from first alert to an approved plan, with human approval
 - [ ] **Quality checks:** automatic tests and an AI judge checked against human ratings
 - [ ] **One agent or several:** the same test cases on both designs, with quality, speed and cost
-- [ ] **Disruptions:** pass or explain each scenario below
-- [ ] **Live workflow view:** see which step each fault has reached, beside the map
+- [x] **Disruptions:** pass or explain each scenario below
+- [x] **Live workflow view:** see which step each fault has reached, beside the map
 - [ ] **Security:** attack tests, with results before and after fixes
 - [ ] **Load benchmark:** quality, delay and cost as the storm grows, using k6
 - [ ] **Public replay:** a recorded storm that anyone can play in a browser

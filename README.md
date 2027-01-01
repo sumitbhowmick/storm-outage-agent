@@ -20,7 +20,7 @@ uv run python -m http.server -d web
 
 Then open http://localhost:8000 and press Play. To record a different storm, run `uv run python -m storm.replay --faults 6 --seed 5`.
 
-To run a storm through the agents, get a free [Gemini API key](https://aistudio.google.com/apikey), put `GEMINI_API_KEY=...` in a file named `.env`, and run `uv run python -m storm.agents.run`. Add `--stand-in` to try it without a key.
+To run a storm through the agents, get a free [Gemini API key](https://aistudio.google.com/apikey), put `GEMINI_API_KEY=...` in a file named `.env`, and run `uv run python -m storm.agents.run`. Use `storm.agents.live` instead of `storm.agents.run` to see it in the browser at http://localhost:8000. Add `--stand-in` to either to try it without a key.
 
 ## What works today
 
@@ -32,6 +32,10 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 - **Agents:** four AI agents in a LangGraph workflow read customer reports, find safety rules with their sources, propose a crew plan and draft a public update. A person approves before anything is sent. [How it works, results and known problems](docs/agents.md).
 
 - **Quality checks:** every change runs the full test set on GitHub. [What is checked](docs/quality-checks.md).
+- **Disruptions:** lost alerts, hostile reports, lost crews, crashes and a model that never answers. [What survives and what doesn't](docs/disruptions.md).
+- **Live view:** watch each step of the workflow beside the map, and approve the plan in the browser.
+
+![The live view: the storm map, the workflow steps and the jobs](docs/live.png)
 
 Next comes a comparison of the four agents with a single agent on a real model.
 

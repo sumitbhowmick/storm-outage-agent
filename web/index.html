@@ -4,12 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Storm Outage Response Agent</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css">
 <style>
   :root { --ink: #1c2430; --quiet: #5b6675; --powered: #2f9e6e; --dark: #20242c; --fault: #d9480f; }
   html, body { height: 100%; margin: 0; font: 15px/1.45 system-ui, sans-serif; color: var(--ink); }
   body { display: flex; flex-direction: column; }
-  #map { flex: 1; min-height: 0; }
+  main { flex: 1; min-height: 0; display: flex; }
+  #map { flex: 1; min-width: 0; }
+  aside { width: 380px; overflow-y: auto; padding: 4px 16px 16px; box-sizing: border-box; border-left: 1px solid #d5dae1; }
+  aside h2 { font-size: 15px; margin: 18px 0 6px; }
+  aside ol, aside .plain { display: block; margin: 0; padding: 0; color: var(--ink); list-style: none; }
+  aside li { padding: 5px 0; border-top: 1px solid #e8ebef; }
+  aside small { color: var(--quiet); font-size: 13px; }
+  aside details { margin-top: 10px; }
+  aside summary { cursor: pointer; }
+  #steps li { display: flex; gap: 8px; }
+  #steps li span:nth-child(2) { flex: 1; }
+  #steps li.now { font-weight: 600; }
+  .mark { width: 16px; text-align: center; }
+  #decide { position: sticky; bottom: -16px; background: #fff; border-top: 1px solid var(--quiet); display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 12px 0 16px; }
+  #decide input { flex: 1 1 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--quiet); border-radius: 4px; }
+  button.second { background: #fff; color: var(--ink); }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    body { height: auto; }
+    main { flex-direction: column; }
+    #map { flex: none; height: 60vh; }
+    aside { width: auto; border-left: 0; }
+  }
   header { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; }
   h1 { font-size: 17px; margin: 0; }
   header p { margin: 0; color: var(--quiet); }
@@ -27,7 +50,33 @@
   <h1>Storm Outage Response Agent</h1>
   <p>A simulated storm on a synthetic power grid. Not for real grid operations.</p>
 </header>
-<div id="map"></div>
+<main>
+  <div id="map"></div>
+  <aside id="panel" hidden>
+    <h2>Workflow</h2>
+    <ol id="steps"></ol>
+    <p id="problem" role="alert" hidden></p>
+    <h2>Jobs</h2>
+    <ul id="jobs" class="plain"></ul>
+    <div id="held" hidden>
+      <h2>Crews not used</h2>
+      <ul id="not-used" class="plain"></ul>
+    </div>
+    <form id="decide" hidden>
+      <input id="change" maxlength="500" placeholder="Ask for a change, such as: keep crew-2 back" aria-label="Ask for a change">
+      <button type="submit">Approve</button>
+      <button type="button" class="second" id="stop">Stop</button>
+    </form>
+    <div id="lost" hidden>
+      <h2>Crews on the road</h2>
+      <ul id="sent" class="plain"></ul>
+    </div>
+    <div id="public" hidden><h2>Public update, draft</h2><p id="update"></p></div>
+    <details><summary>Safety steps and their sources</summary><div id="procedures"></div></details>
+    <details><summary>For a person to follow up (<span id="many">0</span>)</summary><ul id="follow" class="plain"></ul></details>
+    <ul id="notes" class="plain"></ul>
+  </aside>
+</main>
 <footer>
   <button id="play">Play</button>
   <input id="time" type="range" min="0" value="0" step="1" aria-label="Time in the storm">
@@ -127,6 +176,90 @@ $("time").max = end;
 $("time").addEventListener("input", (event) => { setPlaying(false); show(Number(event.target.value)); });
 $("play").addEventListener("click", () => setPlaying(!playing));
 show(0);
+
+// The panel appears only when the page comes from storm.agents.live. Texts come from a model, so they are never used as HTML.
+const text = (tag, content, parent) => { const node = document.createElement(tag); node.textContent = content; parent?.append(node); return node; };
+const homesText = (n) => `${n} ${n === 1 ? "home" : "homes"}`;
+let drawn = "";
+async function decide(action, words = "") {
+  for (const button of document.querySelectorAll("aside button")) button.disabled = true;
+  await fetch("decide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, text: words }) });
+  drawn = "";
+  await refresh();
+}
+function draw(state) {
+  const now = JSON.stringify(state);
+  if (now === drawn) return;
+  drawn = now;
+  $("steps").replaceChildren(...state.steps.map(({ label, by, running, done }) => {
+    const waits = by === "person" && state.waiting;
+    const row = document.createElement("li");
+    if (running || waits) row.className = "now";
+    text("span", waits ? "?" : running ? "…" : done ? "✓" : "", row).className = "mark";
+    text("span", label + (by === "AI" && running && done ? `, ${done} done` : ""), row);
+    text("small", waits ? "your turn" : by, row);
+    return row;
+  }));
+  $("problem").hidden = !state.problem;
+  $("problem").textContent = state.problem;
+  $("jobs").replaceChildren(...state.jobs.map((job) => {
+    const row = document.createElement("li");
+    const name = job.task[0].toUpperCase() + job.task.slice(1);
+    text("b", name, row);
+    row.append(job.homes ? `, ${homesText(job.homes)}` : "", job.critical.length ? `, ${job.critical.join(", ")}` : "");
+    row.append(document.createElement("br"));
+    text("small", [job.crew, job.stage].filter(Boolean).join(": "), row);
+    row.style.cursor = "pointer";
+    row.title = job.reason || "Show on the map";
+    row.addEventListener("click", () => map.flyTo({ center: job.at, zoom: 15 }));
+    return row;
+  }));
+  $("decide").hidden = !state.waiting;
+  $("lost").hidden = state.waiting || state.busy || !state.sent.length;
+  const crewRow = (label, action) => (crew) => {
+    const row = text("li", `${crew} `);
+    const button = text("button", label, row);
+    button.className = "second";
+    button.addEventListener("click", () => decide(action, crew));
+    return row;
+  };
+  $("sent").replaceChildren(...state.sent.map(crewRow("Crew dropped out", "crew lost")));
+  $("held").hidden = !state.waiting || !state.not_used.length;
+  $("not-used").replaceChildren(...state.not_used.map(crewRow("Use again", "crew back")));
+  $("public").hidden = !state.update || state.waiting || state.busy;
+  $("update").textContent = state.update;
+  $("procedures").replaceChildren(...state.procedures.flatMap(({ kind, steps }) => {
+    const list = document.createElement("ul");
+    list.className = "plain";
+    for (const step of steps) text("small", ` (${step.citation})`, text("li", step.text, list));
+    return [text("h2", kind), list];
+  }));
+  $("many").textContent = state.follow_ups.length;
+  $("follow").replaceChildren(...state.follow_ups.map((item) => text("li", item)));
+  $("notes").replaceChildren(...state.notes.map((note) => text("li", `Note: ${note}`)));
+  for (const button of document.querySelectorAll("aside button")) button.disabled = false;
+}
+async function refresh() {
+  const reply = await fetch("state").catch(() => null);
+  if (!reply?.ok) return false;
+  draw(await reply.json());
+  return true;
+}
+$("change").addEventListener("input", () => { $("decide").querySelector("[type=submit]").textContent = $("change").value.trim() ? "Ask for this change" : "Approve"; });
+$("decide").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const words = $("change").value.trim();
+  $("change").value = "";
+  $("change").dispatchEvent(new Event("input"));
+  decide(words ? "change" : "approve", words);
+});
+$("stop").addEventListener("click", () => decide("stop"));
+if (await refresh()) {
+  $("panel").hidden = false;
+  map.resize();
+  map.fitBounds(bounds, { padding: 40, duration: 0 });
+  setInterval(refresh, 1000);
+}
 document.body.dataset.ready = "yes";
 window.stormMap = { map, show, end };
 </script>

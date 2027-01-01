@@ -14,6 +14,7 @@ JOBS = {
 CHECKER = """You check safety steps written for a power grid crew. For each numbered step, decide if its source fits.
 It fits only if both are true:
 1. The source says what the step says. A step that changes, reverses or goes beyond the source doesn't fit.
+   Compare the order of actions closely: "A before B" and "B before A" are opposites.
 2. The source is about the same kind of equipment and work as the job. Watch for look-alikes, such as a current transformer
    (a measuring device) and a distribution transformer, or a test laboratory and a line in the street.
 Judge each step on its own. Give the reason first, in one short sentence, then the decision."""

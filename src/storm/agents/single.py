@@ -1,11 +1,12 @@
 """One agent that does everything in one conversation. Built only to compare it with the four agents.
 
-It has the same tools, the same model and the same checks in code, so that the design is the only difference.
+It has the same tools, the same model, the same rules in code and the same check on sources, so that the design is the only
+difference.
 """
 from storm.agents.model import Model, ModelUnavailable
 from storm.agents.planning import describe, make_jobs, plan_by_rules, problems_in
 from storm.agents.schemas import AgentTurn, ReportFacts
-from storm.agents.sources import JOBS
+from storm.agents.sources import JOBS, check_sources
 from storm.agents.tools import Tools
 from storm.agents.workflow import PLAN_ATTEMPTS, PLANNER, READER, STEPS_WRITER
 from storm.agents.world import World
@@ -81,6 +82,11 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
         fallbacks.append("Crews were planned by fixed rules")
     for item in steps:
         item["steps"] = [s for s in item["steps"] if s["citation"] in passages]  # drop any invented source
+        fits = check_sources(model, item["kind"], item["steps"], passages) if item["steps"] else []
+        if fits is None:
+            fallbacks.append(f"Nobody checked that the sources for '{item['kind']}' fit the job")
+        else:
+            item["steps"] = [s for s, ok in zip(item["steps"], fits) if ok]
     return {
         "facts": facts,
         "jobs": [job.as_dict() for job in jobs],

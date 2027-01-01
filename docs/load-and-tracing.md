@@ -2,7 +2,7 @@
 
 Two parts can slow down in a storm: taking in alerts, and the agents' work. Both were measured, with no real AI model.
 
-**In short:** asking meters is the slowest part of the intake. For the agents it is the number of model calls allowed per minute, not the code.
+**In short:** asking meters was the slowest part of the intake, and asking them together made fault lists update ten times faster. For the agents it is the number of model calls allowed per minute, not the code.
 
 ## Taking in alerts
 
@@ -20,7 +20,7 @@ Two parts can slow down in a storm: taking in alerts, and the agents' work. Both
 | The same, 50 areas together | 800 | 1 ms | 6 s |
 
 - **Fast replies can hide a problem.** The second row answers in 1 ms while its fault lists are badly out of date. So the age of the fault list is the number to watch.
-- **The next step is to ask several meters of one area at once.** Within an area they are still asked one after another.
+- **Then the meters of one area were asked together.** The fault finder asks every home with an alert anyway, so this adds no checks. Measured again on the same evening at 800 alerts a second, 95% of fault lists updated within **0.8 seconds instead of 7.5**. The price: 95% of replies took 85 ms instead of 2, and 67 of about 8,000 requests failed or were not sent. [Results and the prediction made before](../load/results/meters-together.md).
 - **Remembering answers has a price.** For up to a minute, the system may miss that a home's power changed.
 
 All results are in [load/results/laptop.md](../load/results/laptop.md). Repeat them with `uv run load/run.py`. It needs [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), takes about 7 minutes and keeps the computer busy.

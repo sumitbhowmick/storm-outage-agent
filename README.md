@@ -10,7 +10,9 @@ An AI system that helps an electricity company respond to a storm, built on a sy
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/).
+Without installing anything: [open it in GitHub Codespaces](https://codespaces.new/sumitbhowmick/storm-outage-agent), wait for the setup, and run `uv run python -m storm.agents.live --stand-in`. It uses your own free Codespaces hours.
+
+On your computer: Needs [uv](https://docs.astral.sh/uv/).
 
 ```
 uv run get_data.py
@@ -35,6 +37,8 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 - **Disruptions:** lost alerts, hostile reports, lost crews, crashes and a model that never answers. [What survives and what doesn't](docs/disruptions.md).
 - **Attack tests:** eight attacks that assume the AI model has been taken over. [Results before and after the fixes](docs/security.md).
 - **Load and tracing:** what slows down first as a storm grows, measured with k6 and OpenTelemetry. [Results](docs/load-and-tracing.md).
+- **Record of decisions and risks:** who approved what and what they saw, in a record that shows later changes. The [risk register](docs/risks.md) lists what is still too dangerous for real use.
+- **Runs elsewhere:** in GitHub Codespaces, in a container, and as [tested but undeployed code for Azure](docs/running-elsewhere.md).
 - **Live view:** watch each step of the workflow beside the map, and approve the plan in the browser.
 
 ![The live view: the storm map, the workflow steps and the jobs](docs/live.png)

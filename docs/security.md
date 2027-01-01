@@ -22,5 +22,5 @@ Before the fixes 3 of 8 were stopped. Now all 8 meet their test.
 - **A dangerous step is shown, not blocked.** A tired dispatcher may not compare it with the rule.
 - **Fake fallen wires can still take patrols.** All reports of fallen wires are believed, because ignoring a real one could kill someone. An attacker with accounts at several homes without power could send patrols to the wrong places.
 - **Past the limit, reading gets worse.** Simple rules read fewer messages correctly than the model, so a flood still does some harm. Homes without power are read first.
-- **There is no sign-in.** The live page only answers on the same computer. Real use would need accounts and a record of who did what.
+- **There is no sign-in.** The live page answers only on the same computer, or to addresses that you list. Decisions are kept in a [sealed record](decisions/0015-keep-a-sealed-record-of-decisions.md), but it can't name the person. Read it with `uv run python -m storm.agents.audit`.
 - **Attacks on a real model haven't been measured yet.** That shows how often a model resists, which is a separate question.

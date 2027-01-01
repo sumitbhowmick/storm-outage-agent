@@ -126,9 +126,26 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | Going from 16 to 50 areas together cut the delay only from 10 to 6 seconds | One more load test | Nothing yet. Meters in one area are still asked one by one, which may be the reason | More workers help only until something else is the limit |
 | A second recording in one program stayed empty | A table full of zeros | The recorder is set up once and reused | Zeros in a result need an explanation |
 
+## Phase 9: records, risks and running elsewhere
+
+**Goal:** show who decided what, name the risks, remove the slowest part, and let others run the project.
+
+**Decisions:** [a sealed record of decisions](decisions/0015-keep-a-sealed-record-of-decisions.md), [ask meters together](decisions/0016-ask-meters-together.md), [one question at a time for raters](decisions/0017-ask-raters-one-thing-at-a-time.md), [Codespaces first, Azure only as code](decisions/0018-run-in-codespaces-first-and-azure-only-as-code.md).
+
+**Evidence:** fault lists update within 0.8 seconds instead of 7.5. Changed or missing entries in the record are noticed. The [risk register](risks.md) lists five risks that are too high for real use.
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| A person rated 28 steps with a question that asked two things at once | They asked what it meant, after finishing | Two plain questions, an example and new steps. The first answers are not used | Try the question on a person before asking for 28 answers |
+| The expected answers were shown at the end, so the same steps couldn't be rated again | Planning the second round | They are never shown now | Keep a test blind, in case it must be repeated |
+| The live page deleted its records when it stopped | Adding the record of decisions | They are kept in one file | Decide how long data must live when you first store it |
+| A crew that returned to its first job would have caused an error | Reading the code while adding the record | The order is made active again, with a test | Test going back, not only forward |
+| My prediction was too careful: 1.5 seconds, and it took 0.77 | It was written down before the run | Nothing | A prediction can be wrong in both directions |
+
 ## Still weak or unproven
 
-- No power engineer has reviewed the safety steps, and no other person's ratings have been published yet.
+- No power engineer has reviewed the safety steps, and no other person's ratings are usable yet.
+- The Azure setup has never been deployed.
 - The same author wrote the test cases and the expected answers.
 - The comparison of four agents with one is not finished.
 - Attacks have not been tried on a real model.

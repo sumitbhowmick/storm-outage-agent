@@ -30,8 +30,7 @@ jobs:
           except urllib.error.HTTPError as error: print("Unknown address:", error.code)
           P
           docker exec -i storm python - < probe.py
-          docker stats --no-stream storm
-          docker image ls storm
+          echo "::notice::Memory $(docker stats --no-stream --format '{{.MemUsage}}' storm), image $(docker image ls --format '{{.Size}}' storm)"
       - if: failure()
         run: docker logs storm
   codespace:
@@ -55,4 +54,7 @@ jobs:
       - run: terraform fmt -check -recursive -diff
       - run: terraform init -backend=false
       - run: terraform validate
-      - run: terraform test
+      - run: |
+          set -o pipefail
+          terraform test -no-color | tee result.txt
+          echo "::notice::$(tail -1 result.txt)"

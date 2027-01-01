@@ -16,7 +16,7 @@ To see whether the tests notice real damage, I broke the code in eight ways. The
 | [Dispatcher changes](../tests/cases/changes.json) | 10 | Understanding which crews must not be used |
 | Simulated storms | 10 | Every plan follows every rule |
 
-The same author wrote the cases and the expected answers. People still need to rate the sources independently: `uv run checks/rate_sources.py`.
+The same author wrote the cases and the expected answers. People still need to rate the sources independently: `uv run checks/rate_sources.py`. A first round was discarded, because [my question was unclear](decisions/0017-ask-raters-one-thing-at-a-time.md).
 
 ## Does the source fit?
 

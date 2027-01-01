@@ -63,3 +63,19 @@ def test_a_node_without_a_position_is_reported(tmp_path):
     (tmp_path / "Transformers.dss").write_text("")
     with pytest.raises(ValueError, match="No map position for: \\['b'\\]"):
         load_grid(tmp_path)
+
+
+def test_equipment_is_read_from_the_files(tmp_path):
+    (tmp_path / "Buscoords.dss").write_text("a -79.5 36.2\nb -79.5 36.3\nc -79.5 36.4\n")
+    (tmp_path / "Lines.dss").write_text(
+        "New Line.f1 bus1=a.1.2 bus2=b.1.2 switch=n enabled=y Linecode=FUSE_1\n"
+        "New Fuse.Fuse_f1 monitoredobj=Line.f1 enabled=y\n"
+        "New Line.s1 bus1=b.1.2 bus2=c.1.2 switch=y enabled=n Linecode=padswitch_3\n"
+    )
+    (tmp_path / "Transformers.dss").write_text("")
+    (tmp_path / "Loads.dss").write_text("New Load.h1 bus1=c.1\nNew Load.h2 bus1=c.2\n")
+    (tmp_path / "Master.dss").write_text("New Circuit.test bus1=a pu=1.0\n")
+    grid = load_grid(tmp_path)
+    assert grid.edges == [Edge("f1", "a", "b", "fuse", True), Edge("s1", "b", "c", "switch", False)]
+    assert grid.homes == {"c"}
+    assert homes_without_power(grid, set()) == {"c"}

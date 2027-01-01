@@ -10,6 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from storm.agents.procedures import CombinedSearch, load_passages
 from storm.agents.world import World, make_world
+from storm.trace import span
 
 
 def make_server(world: World, search) -> MCPServer:
@@ -51,7 +52,8 @@ class Tools:
             async with Client(self.server) as client:
                 return await client.call_tool(name, arguments)
 
-        result = asyncio.run(run())
+        with span(f"tool {name}"):
+            result = asyncio.run(run())
         if result.is_error:
             raise ValueError(result.content[0].text)
         return result.structured_content["result"]

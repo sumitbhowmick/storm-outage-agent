@@ -6,6 +6,7 @@ If the model fails, every step has a simpler fallback, so the work never stops.
 import operator
 import re
 from dataclasses import asdict, dataclass
+from functools import wraps
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -19,6 +20,7 @@ from storm.agents.sources import JOBS, check_sources
 from storm.agents.tools import Tools
 from storm.agents.world import World
 from storm.finder import find_by_checking
+from storm.trace import span
 
 PLAN_ATTEMPTS = 2
 READ_LIMIT = 100  # messages the model reads in one storm, so that a flood of them can't block the real ones
@@ -232,7 +234,7 @@ def build_workflow(services: Services, checkpointer):
 
     graph = StateGraph(State)
     for node in (triage, read_report, find_faults, find_procedure, plan_crews, approve, read_change, send_crews, write_update):
-        graph.add_node(node.__name__, node)
+        graph.add_node(node.__name__, traced(node))
     graph.add_conditional_edges(START, crew_lost, ["triage", "plan_crews"])
     graph.add_conditional_edges("triage", after_triage, ["read_report", "find_faults"])
     graph.add_edge("read_report", "find_faults")
@@ -244,6 +246,15 @@ def build_workflow(services: Services, checkpointer):
     graph.add_edge("send_crews", "write_update")
     graph.add_edge("write_update", END)
     return graph.compile(checkpointer=checkpointer)
+
+
+def traced(node):
+    @wraps(node)
+    def run(state: State):
+        with span(f"step {node.__name__}"):
+            return node(state)
+
+    return run
 
 
 def by_need(world: World) -> list:

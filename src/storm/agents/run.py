@@ -19,6 +19,7 @@ from storm.agents.procedures import ROOT, CombinedSearch, load_passages
 from storm.agents.tools import Tools, make_server
 from storm.agents.workflow import Services, build_workflow
 from storm.agents.world import make_world
+from storm.trace import RECORDING, start_recording
 
 
 def show(state):
@@ -49,10 +50,13 @@ def main():
     logging.disable(logging.WARNING)
     parser = argparse.ArgumentParser(description="Run one storm up to your approval.")
     parser.add_argument("--stand-in", action="store_true", help="use simple rules instead of an AI model")
+    parser.add_argument("--trace", action="store_true", help="record how long each step takes")
     parser.add_argument("--faults", type=int, default=5)
     parser.add_argument("--seed", type=int, default=2)
     options = parser.parse_args()
 
+    if options.trace:
+        start_recording(RECORDING)
     load_dotenv(ROOT / ".env")
     key = os.environ.get("GEMINI_API_KEY")
     if not options.stand_in and not key:

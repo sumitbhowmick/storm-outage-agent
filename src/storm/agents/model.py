@@ -21,6 +21,8 @@ from storm.agents.schemas import (
     TaskSteps,
 )
 
+from storm.trace import span
+
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 JUDGE_MODEL = "gemini-3.5-flash"  # a different model, so that no agent marks its own work
 FAILURES_BEFORE_PAUSE = 5
@@ -51,6 +53,10 @@ class Gemini:
         self.paused_until = 0.0
 
     def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer:
+        with span(f"model {answer.__name__}", model=self.model) as current:
+            return self._ask(instructions, content, answer, current)
+
+    def _ask(self, instructions, content, answer, current):
         from google.genai import errors
 
         config = {
@@ -89,6 +95,7 @@ class Gemini:
                 "tokens_in": usage.prompt_token_count or 0,
                 "tokens_out": (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),
             })
+            current.set_attributes({"tries": attempt + 1, **{k: self.log[-1][k] for k in ("tokens_in", "tokens_out")}})
             return result
         raise ModelUnavailable(f"{type(problem).__name__}: {str(problem)[:300]}")
 

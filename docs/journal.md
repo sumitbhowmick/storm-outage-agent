@@ -161,6 +161,18 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | The saved trace lost lines when steps ran in parallel | The page said 28 reports and the file said 27 | One step writes at a time, with a test | Compare two independent counts |
 | A library wrote error texts into the trace | Each tool call was counted twice, so I looked at every entry | Only our own entries leave the program | Check what your libraries record |
 
+## Phase 11: architecture and case study
+
+**Goal:** explain the whole design to someone who has ten minutes.
+
+**Decisions:** none new. The [reference architecture](architecture.md) brings the earlier ones together, and says what real use would need. The [case study](case-study.md) tells what surprised me.
+
+**Evidence:** every figure comes from a measurement described elsewhere in these documents. The part about real use is a design, and nothing in it has been built.
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| The draft said that the program continues after a crash. That is true for the terminal version only | Comparing each claim with the code | The text says that the live page starts a new storm | Check claims about failure most of all, because nobody sees them in a demo |
+
 ## Still weak or unproven
 
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.

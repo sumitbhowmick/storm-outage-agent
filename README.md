@@ -45,6 +45,8 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 
 ![The live view: the storm map, the workflow steps and the jobs](docs/live.png)
 
+**Start here:** the [case study](docs/case-study.md) is a 3-minute read, and the [reference architecture](docs/architecture.md) shows the parts, the trade-offs and what real use would need.
+
 **How it was built:** the [build journal](docs/journal.md) tells what was decided, tested, got wrong and learned in each phase. Each [design decision](docs/decisions/README.md) has its reason, evidence and cost.
 
 Next comes a comparison of the four agents with a single agent on a real model.

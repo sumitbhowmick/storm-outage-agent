@@ -9,7 +9,7 @@ What could go wrong if a system like this were used in a real storm, what protec
 | 1 | A safety step is wrong or in a dangerous order | Death | The source is checked, and the rule is shown beside the step | The checker passed a reversed step in [one of two runs](quality-checks.md) | **High** |
 | 2 | A crew works on a line that is still live | Death | None. The system doesn't know the real state of a switch, and says so | Not tested | **High** |
 | 3 | A real fallen wire is ignored | Death | Every report of one is believed. Homes with a silent meter come first | [Attack tests](security.md) | Medium |
-| 4 | The dispatcher approves without reading | Serious | The plan is short, and warnings are shown. Nothing measures attention | Not tested | **High** |
+| 4 | The dispatcher approves without reading | Serious | The plan is short, and warnings are shown. Nothing measures attention | A storm with 15 faults asks for [about 25 approvals](decisions/0019-close-a-job-only-when-the-power-is-back.md) | **High** |
 | 5 | Most alerts are lost and faults stay unseen | Serious | Customer reports add to alerts | With 10% of alerts, [39% of visible faults are found](disruptions.md) | **High** |
 | 6 | A customer with medical equipment is missed | Death | The report reader flags it for the welfare team | 27 of 30 reports read fully right. Medical need was not measured separately | Medium |
 | 7 | An attacker steers the system through messages | Serious | Fixed fields, no tools that act, and code checks every plan | 8 of 8 [worst-case attacks](security.md) meet their test. A real model is not tested yet | Medium |

@@ -40,7 +40,7 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - [x] **See and tune:** every call traced, settings in one file, and two settings compared
 - [x] **Load benchmark:** quality, delay and cost as the storm grows, using k6
 - [ ] **Public replay:** a recorded storm that anyone can play in a browser
-- [ ] **Reference architecture:** design, decision records and risk register
+- [x] **Reference architecture:** design, decision records and risk register
 
 ## Disruption scenarios
 

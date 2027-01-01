@@ -1,0 +1,65 @@
+# Storm Outage Response Agent: roadmap
+
+An AI system that helps an electricity company respond to a storm. It turns a flood of simulated smart meter alerts and customer reports into repair plans that a person approves.
+
+**This is a simulation.** Storms, customers, crews and procedures are made up. It is not for real grid operations, and it never controls equipment.
+
+## How it works
+
+1. A simulator creates a storm on a synthetic power grid, with alerts that arrive late, repeat, or never arrive.
+2. Ordinary code groups the alerts into likely faults.
+3. AI agents, coordinated by a LangGraph workflow, read unclear reports, search safety procedures and propose crew assignments, citing their sources.
+4. A human dispatcher approves, edits or rejects each plan.
+5. A live map shows the grid, faults, crews, load and delay.
+
+## The agents
+
+| Agent | Job |
+|---|---|
+| Report reader | Turns unclear customer messages into usable facts |
+| Procedure finder | Searches safety and repair documents and cites its sources |
+| Crew planner | Proposes which crew goes where, with critical sites first |
+| Update writer | Drafts the public message after approval |
+
+The LangGraph workflow routes each event, handles several faults in parallel, pauses for human approval, resumes after a crash, and replans when a crew drops out. Fault finding is ordinary code, because it must be fast and exact.
+
+A single-agent version will run on the same test cases, and the comparison of quality, speed and cost will be published whichever one wins.
+
+## Milestones
+
+Nothing is complete yet.
+
+- [ ] **Grid and simulator:** load one SMART-DS area and generate a storm with lost, late and false alerts
+- [ ] **Fault finder:** locate faults without AI, and publish the accuracy, including failures
+- [ ] **Live map:** play a storm on a map
+- [ ] **Agents:** go from first alert to an approved plan, with human approval
+- [ ] **Quality checks:** automatic tests and an AI judge checked against human ratings
+- [ ] **One agent or several:** the same test cases on both designs, with quality, speed and cost
+- [ ] **Disruptions:** pass or explain each scenario below
+- [ ] **Live workflow view:** see which step each fault has reached, beside the map
+- [ ] **Security:** attack tests, with results before and after fixes
+- [ ] **Load benchmark:** quality, delay and cost as the storm grows, using k6
+- [ ] **Public replay:** a recorded storm that anyone can play in a browser
+- [ ] **Reference architecture:** design, decision records and risk register
+
+## Disruption scenarios
+
+- Most alerts never arrive
+- A second fault hides behind the first
+- Alerts are late, repeated or false
+- A customer report is vague, wrong or hostile
+- A crew becomes unavailable
+- The AI model is slow or at its limit
+- A service crashes while approval is pending
+
+## Planned tools
+
+Python, LangGraph, MCP, Qdrant, PostgreSQL, Kafka-compatible event streaming, MapLibre, deck.gl, OpenTelemetry, k6, Docker, GitHub Actions. Cloud deployment code is planned with Terraform.
+
+## Data and credits
+
+- Grid data: [SMART-DS](https://data.openei.org/submissions/2981), CC BY 4.0
+- Map data: OpenStreetMap contributors, through [OpenFreeMap](https://openfreemap.org/)
+- Meter alert behaviour: informed by PG&E's public EPIC 1.14 report
+- Restoration order: US Department of Energy
+- Safety reference: OSHA 1910.269

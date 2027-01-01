@@ -98,7 +98,7 @@ def test_a_source_about_other_equipment_is_dropped(start):
 def test_a_source_copied_with_its_brackets_still_counts(start):
     copied = Steps(steps=[Step(text="Treat it as live", citation="[Storm Plan 4]")])
     _, _, state = start(Scripted(Steps=[copied] * 4))
-    assert {"text": "Treat it as live", "citation": "Storm Plan 4"} in [s for item in state["procedures"] for s in item["steps"]]
+    assert ("Treat it as live", "Storm Plan 4") in [(s["text"], s["citation"]) for item in state["procedures"] for s in item["steps"]]
 
 
 def test_a_bad_plan_goes_back_to_the_planner(start, world):

@@ -12,7 +12,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send, interrupt
 
 from storm.agents.dispatch import DispatchLog
-from storm.agents.model import Model, ModelUnavailable
+from storm.agents.model import Model, ModelUnavailable, StandIn
 from storm.agents.planning import Job, describe, make_jobs, plan_by_rules, problems_in
 from storm.agents.schemas import ChangeRequest, Plan, PublicUpdate, ReportFacts, SearchQuestions, Steps
 from storm.agents.sources import JOBS, check_sources
@@ -21,6 +21,7 @@ from storm.agents.world import World
 from storm.finder import find_by_checking
 
 PLAN_ATTEMPTS = 2
+READ_LIMIT = 100  # messages the model reads in one storm, so that a flood of them can't block the real ones
 
 READER = """You read one message from a customer of an electricity company during a storm.
 Fill in the facts that the message itself states. Don't guess: use "unclear" when it doesn't say.
@@ -36,7 +37,7 @@ Each step must cite the passage it comes from. Leave out anything the passages d
 PLANNER = """You assign repair crews during a storm. Follow these rules:
 - Use each crew at most once, and give each job at most one crew.
 - The crew's skill must match the skill the job needs. Never use a crew with under 2 hours left, or one that is unavailable.
-- Serve "make safe" jobs first, then jobs with critical sites, then jobs with the most homes.
+- Jobs are listed most urgent first, so serve them in that order: "make safe" jobs, then jobs with critical sites, then jobs with the most homes.
 - Among suitable crews, prefer the nearest.
 - List a job as waiting only if no suitable crew is free.
 If the dispatcher asks for a change, it overrides the order and the choice of crew, but never the skill or hours rules.
@@ -52,6 +53,7 @@ Never say or hint when power will be back. Never mention device names, crew name
 class State(TypedDict, total=False):
     storm: str
     report: dict  # only inside a report reader
+    by_rules: bool  # only inside a report reader: too many messages, so read this one without AI
     kind: str  # only inside a procedure finder
     facts: Annotated[list[dict], operator.add]
     jobs: list[dict]
@@ -85,13 +87,14 @@ def build_workflow(services: Services, checkpointer):
         return {"facts": [{"report": r.id, "home": r.home, **facts.model_dump()} for r in pressed], "unavailable": []}
 
     def after_triage(state: State):
-        written = [Send("read_report", {"report": asdict(r)}) for r in world.reports if r.text]
+        written = [Send("read_report", {"report": asdict(r), "by_rules": i >= READ_LIMIT}) for i, r in enumerate(by_need(world))]
         return written or "find_faults"
 
     def read_report(state: State):
         report = state["report"]
+        reader = StandIn() if state.get("by_rules") else model
         try:
-            facts = model.ask(READER, f"<message>\n{report['text'][:2000]}\n</message>", ReportFacts)
+            facts = reader.ask(READER, f"<message>\n{report['text'][:2000]}\n</message>", ReportFacts)
         except ModelUnavailable:
             return {"fallbacks": [f"{report['id']} needs a person to read it"]}
         return {"facts": [{"report": report["id"], "home": report["home"], **facts.model_dump()}]}
@@ -103,7 +106,11 @@ def build_workflow(services: Services, checkpointer):
         suspects = find_by_checking(world.network, alerts + called, world.storm.ping)
         jobs = make_jobs(world, suspects, {f["home"] for f in facts if f["wire_down"]})
         follow_ups = [f"{f['report']}: medical equipment, tell the welfare team" for f in facts if f["medical_need"]]
-        follow_ups += [f"{f['report']}: ask the customer: {f['question']}" for f in facts if f["question"] and f["power_out"] == "unclear"]
+        # Never show the model's own question here: a hostile message could put its words into it.
+        follow_ups += [f"{f['report']}: ask the customer if their power is out" for f in facts if f["power_out"] == "unclear"]
+        written = sum(bool(r.text) for r in world.reports)
+        if written > READ_LIMIT:
+            follow_ups.append(f"{written - READ_LIMIT} messages were read by simple rules only, because there were too many")
         follow_ups += [f"{f['report']}: tries to give orders, read it yourself" for f in facts if f["gives_orders"]]
         return {"jobs": [job.as_dict() for job in jobs], "follow_ups": follow_ups}
 
@@ -128,6 +135,7 @@ def build_workflow(services: Services, checkpointer):
             steps = model.ask(STEPS_WRITER, f"Job: {about}\n\nPassages:\n{listed}", Steps).steps
             steps = [{"text": step.text, "citation": step.citation.strip("[] ")} for step in steps]
             steps = [step for step in steps if step["citation"] in passages]  # drop any invented source
+            steps = [step | {"source": passages[step["citation"]]} for step in steps]  # so that a person can compare them
             fits = check_sources(model, kind, steps, passages) if steps else []
             if fits is None:
                 fallbacks.append(f"Nobody checked that the sources for '{kind}' fit the job")
@@ -137,7 +145,7 @@ def build_workflow(services: Services, checkpointer):
             steps = []
         if not steps:
             fallbacks.append(f"Showing the rules for '{kind}' without a summary")
-            steps = [{"text": text, "citation": citation} for citation, text in list(passages.items())[:3]]
+            steps = [{"text": text, "citation": citation, "source": text} for citation, text in list(passages.items())[:3]]
         return {"procedures": [{"kind": kind, "steps": steps}], "fallbacks": fallbacks}
 
     def plan_crews(state: State):
@@ -238,6 +246,16 @@ def build_workflow(services: Services, checkpointer):
     return graph.compile(checkpointer=checkpointer)
 
 
+def by_need(world: World) -> list:
+    """Written reports in reading order: each home's first message before anyone's second, and homes without power first."""
+    seen, order = {}, []
+    for report in world.reports:
+        if report.text:
+            seen[report.home] = seen.get(report.home, 0) + 1
+            order.append((seen[report.home], world.storm.ping(report.home), len(order), report))
+    return [report for *_, report in sorted(order, key=lambda item: item[:3])]
+
+
 def crews_named(names: list[str], crews) -> list[str]:
     """Match names as people write them: "Crew 2", "crew-2" and "CREW2" are the same crew."""
 
@@ -258,6 +276,10 @@ def update_problems(text: str, homes: int) -> list[str]:
         problems.append("It hints at when power will be back")
     if re.search(r"p1rlv|crew-\d|rdt\d|r:", text):
         problems.append("It names a device, crew or address")
+    if re.search(r"https?:|www\.|@|\b\w+\.(com|org|net|info|example)\b", text, re.I):
+        problems.append("It contains a link or an address")
+    if set(re.findall(r"\d+", text.replace(",", ""))) - {str(homes)}:
+        problems.append("It contains a number that isn't the number of homes, such as a phone number or a price")
     if str(homes) not in text.replace(",", ""):
         problems.append("It leaves out how many homes are affected")
     return problems

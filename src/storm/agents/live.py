@@ -140,7 +140,12 @@ def make_app(live: LiveStorm) -> Starlette:
         # Another website can't send this type without asking first, so it can't approve a plan behind your back.
         if request.headers.get("content-type") != "application/json":
             return JSONResponse({"error": "Send JSON"}, 415)
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "Send a JSON object"}, 400)
         action, text = body.get("action"), str(body.get("text", ""))[:500].strip()
         if action == "crew lost":
             if text not in live.services.log.active("live").values() or live.waiting():

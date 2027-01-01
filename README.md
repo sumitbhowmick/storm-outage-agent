@@ -33,6 +33,7 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 
 - **Quality checks:** every change runs the full test set on GitHub. [What is checked](docs/quality-checks.md).
 - **Disruptions:** lost alerts, hostile reports, lost crews, crashes and a model that never answers. [What survives and what doesn't](docs/disruptions.md).
+- **Attack tests:** eight attacks that assume the AI model has been taken over. [Results before and after the fixes](docs/security.md).
 - **Live view:** watch each step of the workflow beside the map, and approve the plan in the browser.
 
 ![The live view: the storm map, the workflow steps and the jobs](docs/live.png)

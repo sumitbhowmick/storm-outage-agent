@@ -26,6 +26,7 @@ flowchart TD
 - **The model can't break a crew rule.** Code checks skills, hours and double bookings. After two bad plans, fixed rules take over.
 - **The model can't invent a source.** A safety step is dropped if its citation wasn't in the search results.
 - **The model has no tool that acts.** Its MCP tools can only read.
+- **The code assumes the model can be fooled.** [Attack tests](security.md) use a model that obeys the attacker.
 - **Work goes on without the model.** Every AI step has a simpler fallback, and the dispatcher is told when one was used.
 
 ## Results on a real model

@@ -15,6 +15,7 @@ class Job:
     place: str
     homes: int
     critical: tuple[str, ...]
+    dark: bool = False  # for a reported fallen wire: the meter there is silent too, which makes the report more likely
 
     @property
     def skill(self) -> str:
@@ -22,15 +23,15 @@ class Job:
 
     @property
     def urgency(self):
-        """Lower comes first: danger, then critical sites, then the most homes."""
-        return (self.task != "make safe", not self.critical, -self.homes, self.id)
+        """Lower comes first: danger, then danger where the meter is silent, then critical sites, then the most homes."""
+        return (self.task != "make safe", not self.dark, not self.critical, -self.homes, self.id)
 
     def as_dict(self) -> dict:
         return asdict(self) | {"critical": list(self.critical)}
 
 
 def make_jobs(world: World, suspects: list[Suspect], wires_down: set[str]) -> list[Job]:
-    jobs = [Job(f"wire at {home}", "make safe", home, 0, ()) for home in sorted(wires_down)]
+    jobs = [Job(f"wire at {home}", "make safe", home, 0, (), not world.storm.ping(home)) for home in sorted(wires_down)]
     for suspect in suspects:
         device = suspect.devices[0]
         edge = world.edges.get(device)
@@ -88,7 +89,7 @@ def problems_in(plan: Plan, jobs: list[Job], crews: list[Crew], unavailable: set
             problems.append(f"{job.id} is waiting although {free[0]} could take it")
         for a in plan.assignments:
             other = job_by_id[a.job]
-            if job.skill == other.skill and job.urgency[:2] < other.urgency[:2]:
+            if job.skill == other.skill and job.urgency[:3] < other.urgency[:3]:
                 problems.append(f"{job.id} is more urgent than {other.id}, so it must not wait")
     return problems
 

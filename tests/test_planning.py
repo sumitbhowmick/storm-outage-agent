@@ -35,6 +35,13 @@ def test_each_broken_rule_is_reported(bad, unavailable, problem):
     assert any(problem in text for text in problems_in(bad, [BIG, HOSPITAL], CREWS, unavailable))
 
 
+def test_a_fallen_wire_with_a_silent_meter_must_not_wait_for_another():
+    likely, unsure = Job("likely", "make safe", "a", 0, (), True), Job("unsure", "make safe", "a", 0, ())
+    patrol = [Crew("crew-5", "patrol", "a", 6)]
+    assert problems_in(plan(["unsure"], likely="crew-5"), [likely, unsure], patrol, set()) == []
+    assert problems_in(plan(["likely"], unsure="crew-5"), [likely, unsure], patrol, set())
+
+
 def test_waiting_written_as_a_crew_is_understood():
     written = plan(["hospital"], big="crew-1", hospital="waiting")
     assert written == plan(["hospital"], big="crew-1")

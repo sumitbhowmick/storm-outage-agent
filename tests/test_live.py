@@ -69,6 +69,8 @@ def test_a_change_keeps_a_crew_back(page):
     [
         ({"json": {"action": "crew lost", "text": "crew-1"}}, 409),
         ({"json": {"action": "launch"}}, 400),
+        ({"json": ["approve"]}, 400),
+        ({"content": "{", "headers": {"content-type": "application/json"}}, 400),
         ({"json": {"action": "change", "text": " "}}, 400),
         ({"content": '{"action": "approve"}', "headers": {"content-type": "text/plain"}}, 415),
         ({"json": {"action": "approve"}, "headers": {"host": "evil.example"}}, 400),

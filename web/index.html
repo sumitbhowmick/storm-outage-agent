@@ -231,7 +231,13 @@ function draw(state) {
   $("procedures").replaceChildren(...state.procedures.flatMap(({ kind, steps }) => {
     const list = document.createElement("ul");
     list.className = "plain";
-    for (const step of steps) text("small", ` (${step.citation})`, text("li", step.text, list));
+    for (const step of steps) {
+      const row = text("li", step.text, list);
+      const source = document.createElement("details");
+      text("summary", `Compare with ${step.citation}`, source);
+      text("small", step.source, source);
+      row.append(source);
+    }
     return [text("h2", kind), list];
   }));
   $("many").textContent = state.follow_ups.length;

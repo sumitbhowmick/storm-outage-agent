@@ -39,11 +39,24 @@ Reading reports makes 66 of the 73 calls in the largest storm. Reading several r
 
 The ordinary code is not the problem: finding the faults took about a millisecond.
 
+## Quality, delay and cost together
+
+Averages of 40 storms for each size, with simple rules in place of the AI model. So the quality is that of the code, and the delay and cost are calculated for the real model.
+
+| Faults | Visible faults found | Dark homes with a crew on the way | Model calls | Wait at 12 calls a minute | Cost at most |
+|---|---|---|---|---|---|
+| 2 | 93% | 100% | 17 | 1 min | $0.02 |
+| 5 | 90% | 99% | 32 | 3 min | $0.03 |
+| 10 | 81% | 97% | 54 | 4 min | $0.06 |
+| 20 | 72% | 96% | 71 | 6 min | $0.08 |
+| 40 | 49% | 98% | 79 | 7 min | $0.09 |
+
+- **Quality falls first.** In large storms fewer alerts arrive, so small faults stay unseen until someone reports them or a repair reveals them.
+- **Cost is small.** It takes 430 tokens for each call, measured in four storms with the real model, all at the price of output. That was $2.50 for a million tokens in January 2027 according to price lists of other companies. This project uses the free tier.
+- **Calls stop growing at about 100 messages,** the most that the model reads in one storm. Simple rules read the rest.
+
+Repeat it with `uv run checks/storm_growth.py`.
+
 ## Tracing
 
-Every step, tool call and model call is recorded with [OpenTelemetry](https://opentelemetry.io/). Only names, times and counts are kept, never the words of a customer or a model.
-
-```
-uv run python -m storm.agents.run --stand-in --trace
-uv run python -m storm.trace
-```
+See [how to see and tune the agents](observability.md).

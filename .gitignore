@@ -10,3 +10,4 @@ trace.jsonl
 .terraform/
 *.tfstate*
 *.tfvars
+runs.jsonl

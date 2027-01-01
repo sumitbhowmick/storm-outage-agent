@@ -17,9 +17,10 @@ from storm.agents.planning import Job, problems_in
 from storm.agents.procedures import KeywordSearch, load_passages
 from storm.agents.schemas import Plan
 from storm.agents.tools import Tools, make_server
-from storm.agents.workflow import READ_LIMIT, Services, build_workflow
+from storm.agents.workflow import Services, build_workflow
 from storm.agents.world import make_world
 from storm.finder import find_by_checking
+from storm.settings import Settings
 
 SEEDS = range(40)
 CALLS_A_MINUTE = 12  # the free tier of Gemini 3.5 Flash-Lite
@@ -64,7 +65,7 @@ def main():
                 f"| {mean(seconds):.1f} | {used / CALLS_A_MINUTE:.0f} min | ${used * TOKENS_A_CALL * DOLLARS_A_MILLION / 1e6:.3f} |",
                 flush=True,
             )
-    print(f"\nAverages of {len(SEEDS)} storms for each size. The model reads at most {READ_LIMIT} messages in one storm.")
+    print(f"\nAverages of {len(SEEDS)} storms for each size. The model reads at most {Settings.read_limit} messages in one storm.")
 
 
 if __name__ == "__main__":

@@ -17,12 +17,16 @@ flowchart TD
     H -- approve --> I[Send crews: code]
     I --> J[Update writer: AI]
     I -. a crew drops out .-> F
+    I -. a crew reports back .-> K[Check meters, then customers: code]
+    K -- still dark, or a new fault --> F
+    K -- power is back --> L[Close the job]
 ```
 
 ## What keeps it safe
 
 - **Nothing is sent before approval.** The workflow stops and saves its state. It can wait for days and survive a crash.
 - **A crew is never sent twice.** The dispatch log refuses a repeated order. A test kills the program just after sending, before the workflow saves that step, and then restarts it.
+- **A job closes only when the power is back.** Code asks the meters, and the customers behind silent meters. [Results](decisions/0019-close-a-job-only-when-the-power-is-back.md).
 - **The model can't break a crew rule.** Code checks skills, hours and double bookings. After two bad plans, fixed rules take over.
 - **The model can't invent a source.** A safety step is dropped if its citation wasn't in the search results.
 - **The model has no tool that acts.** Its MCP tools can only read.

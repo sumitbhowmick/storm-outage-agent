@@ -25,12 +25,15 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from storm.agents.dispatch import DispatchLog
+from storm.agents.field import work
 from storm.agents.model import Gemini, StandIn
 from storm.agents.procedures import ROOT, CombinedSearch, load_passages
 from storm.agents.tools import Tools, make_server
-from storm.agents.workflow import Services, build_workflow
+from storm.agents.workflow import Services, _jobs, build_workflow, config_for
 from storm.agents.world import World, make_world
 from storm.replay import record
+from storm.settings import load_settings
+from storm.trace import Lines, add_options, agents_in, start_from, tools_in
 
 STEPS = (  # node, what a person calls it, who does it
     ("triage", "Sort the reports", "code"),
@@ -41,17 +44,21 @@ STEPS = (  # node, what a person calls it, who does it
     ("approve", "Approve the plan", "person"),
     ("send_crews", "Send the crews", "code"),
     ("write_update", "Write the public update", "AI"),
+    ("check_report", "Check finished repairs", "code"),
 )
 
 
 class LiveStorm:
     """Runs the workflow in the background and keeps what the page needs to show."""
 
-    def __init__(self, services: Services, name: str = "live"):
+    def __init__(self, services: Services, name: str = "live", lines: Lines | None = None):
         self.name = name
-        self.config = {"configurable": {"thread_id": name}}
+        self.lines = lines or Lines()
+        self.config = config_for(name, services.settings)
         self.services = services
         self.world: World = services.world
+        self.homes = sorted(self.world.grid.homes)
+        self.first_dark = self.world.storm.dark_homes
         self.workflow = build_workflow(services, InMemorySaver())
         self.lock = threading.Lock()
         self.counts = {name: {"running": 0, "done": 0} for name, *_ in STEPS}
@@ -89,6 +96,16 @@ class LiveStorm:
         finally:
             self.busy = False
 
+    def crew_reports(self, crew: str, succeeds: bool = True) -> bool:
+        """Let a crew finish its job in the simulation. If it doesn't succeed, the crew still believes that it did."""
+        with self.lock:
+            sent = {c: job for job, c in self.services.log.active(self.name).items()}
+            if self.busy or crew not in sent:
+                return False
+            job = next(job for job in _jobs(self.workflow.get_state(self.config).values) if job.id == sent[crew])
+            found = work(self.world, job, succeeds)
+        return self.go({"crew_report": {"job": job.id, "crew": crew, **found}})
+
     def waiting(self) -> bool:
         return not self.busy and bool(self.workflow.get_state(self.config).interrupts)
 
@@ -123,6 +140,12 @@ class LiveStorm:
             "busy": busy,
             "sent": sorted(sent.values()),
             "not_used": state.get("unavailable", []),
+            "restored": [i for i, home in enumerate(self.homes) if home in self.first_dark and home not in self.world.storm.dark_homes],
+            "closed": state.get("closed", []),
+            "events": state.get("events", []),
+            "agents": agents_in(self.lines.spans),
+            "tools": tools_in(self.lines.spans),
+            "settings": self.services.settings.version(),
             "procedures": state.get("procedures", []),
             "follow_ups": state.get("follow_ups", []),
             "notes": list(dict.fromkeys(state.get("fallbacks", []))),
@@ -162,6 +185,10 @@ def make_app(live: LiveStorm) -> Starlette:
                 return JSONResponse({"error": "That crew is not out on a job"}, 409)
             live.services.log.record(live.name, "dispatcher", "crew lost", {"crew": text})
             command = {"unavailable": sorted({*live.view()["not_used"], text}), "plan_attempts": 0, "note": ""}
+        elif action in ("crew done", "repair failed"):
+            if live.waiting() or not live.crew_reports(text, action == "crew done"):
+                return JSONResponse({"error": "That crew is not out on a job"}, 409)
+            return JSONResponse({"ok": True})
         elif action == "crew back":
             if text not in live.view()["not_used"] or not live.waiting():
                 return JSONResponse({"error": "That crew can't be added now"}, 409)
@@ -190,17 +217,20 @@ def main():
     parser.add_argument("--stand-in", action="store_true", help="use simple rules instead of an AI model")
     parser.add_argument("--faults", type=int, default=5)
     parser.add_argument("--seed", type=int, default=2)
+    add_options(parser)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     options = parser.parse_args()
+    lines = start_from(options)
     load_dotenv(ROOT / ".env")
+    settings = load_settings()
     key = os.environ.get("GEMINI_API_KEY")
     if not options.stand_in and not key:
         sys.exit("Put GEMINI_API_KEY in .env, or add --stand-in to run without a model.")
     world = make_world(options.faults, options.seed)
     tools = Tools(make_server(world, CombinedSearch(load_passages())))
-    model = StandIn() if options.stand_in else Gemini(key)
-    live = LiveStorm(Services(world, model, tools, DispatchLog(ROOT / "sent.sqlite")), f"live-{datetime.now():%Y%m%d-%H%M%S}")
+    model = StandIn() if options.stand_in else Gemini.from_settings(key, settings)
+    live = LiveStorm(Services(world, model, tools, DispatchLog(ROOT / "sent.sqlite"), settings), f"live-{datetime.now():%Y%m%d-%H%M%S}", lines)
     live.go({"storm": live.name})
     print(f"Open http://localhost:{options.port}   (Ctrl+C to stop)")
     uvicorn.run(make_app(live), host=options.host, port=options.port, log_level="error")

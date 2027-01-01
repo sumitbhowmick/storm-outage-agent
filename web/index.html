@@ -23,6 +23,13 @@
   #steps li span:nth-child(2) { flex: 1; }
   #steps li.now { font-weight: 600; }
   .mark { width: 16px; text-align: center; }
+  #events li.no { border-left: 3px solid var(--fault); padding-left: 8px; }
+  .wide { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 13px; margin: 8px 0; white-space: nowrap; }
+  th, td { text-align: right; padding: 4px 8px; border-top: 1px solid #e8ebef; font-variant-numeric: tabular-nums; }
+  th { font-weight: 600; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  #sent li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #sent button { padding: 3px 8px; min-width: 0; font-size: 13px; }
   #decide { position: sticky; bottom: -16px; background: #fff; border-top: 1px solid var(--quiet); display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding: 12px 0 16px; }
   #decide input { flex: 1 1 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--quiet); border-radius: 4px; }
   button.second { background: #fff; color: var(--ink); }
@@ -72,7 +79,11 @@
       <h2>Crews on the road</h2>
       <ul id="sent" class="plain"></ul>
     </div>
+    <div id="finished" hidden><h2>Finished, and how we know</h2><ul id="closed" class="plain"></ul></div>
     <div id="public" hidden><h2>Public update, draft</h2><p id="update"></p></div>
+    <details id="story"><summary>What each agent did (<span id="lines">0</span>)</summary><ol id="events"></ol></details>
+    <details id="cost"><summary>Time, success and tokens for each agent and tool</summary>
+      <div class="wide"><table id="agents"></table><table id="tools"></table></div><small id="settings"></small></details>
     <details><summary>Safety steps and their sources</summary><div id="procedures"></div></details>
     <details><summary>For a person to follow up (<span id="many">0</span>)</summary><ul id="follow" class="plain"></ul></details>
     <ul id="notes" class="plain"></ul>
@@ -138,20 +149,37 @@ map.on("click", "suspects", ({ features: [hit] }) => {
 });
 
 let shown = 0, lastStep = null;
-function show(second) {
-  const [from, to, dark] = second >= shown ? [shown, second, true] : [second, shown, false];
+let restored = new Set(), jobsNow = null; // what the workflow knows after repairs. It counts only once the storm has passed
+const darkNow = new Set();
+function setRestored(list, jobs) {
+  restored = new Set(list);
+  jobsNow = jobs;
+  if (jobs && !playing) show(end);
+  else show(shown);
+}
+function colourHomes() {
   for (const [home, at] of storm.dark) {
-    if (at > from && at <= to) for (let copy = 0; copy < copies; copy++) map.setFeatureState({ source: "homes", id: copy * count + home }, { dark });
+    const dark = at <= shown && !(shown >= end && restored.has(home));
+    if (dark === darkNow.has(home)) continue;
+    darkNow[dark ? "add" : "delete"](home);
+    for (let copy = 0; copy < copies; copy++) map.setFeatureState({ source: "homes", id: copy * count + home }, { dark });
   }
+  $("out").textContent = copies * darkNow.size;
+}
+function drawSuspects() {
+  const found = jobsNow && shown >= end ? jobsNow.filter((job) => job.homes).map((job) => ({ at: job.at, homes: job.homes, confirmed: job.task !== "inspect" })) : lastStep?.suspects ?? [];
+  map.getSource("suspects").setData(points(found.map(({ at, ...rest }) => point(at, rest))));
+  $("suspects").textContent = found.length;
+}
+function show(second) {
   shown = second;
+  colourHomes();
   const step = storm.steps.findLast((item) => item.second <= second) ?? null;
-  if (step !== lastStep) {
+  if (step !== lastStep || jobsNow) {
     lastStep = step;
-    map.getSource("suspects").setData(points((step?.suspects ?? []).map(({ at, ...rest }) => point(at, rest))));
-    $("suspects").textContent = step?.suspects.length ?? 0;
+    drawSuspects();
     $("alerts").textContent = step?.alerts ?? 0;
   }
-  $("out").textContent = copies * storm.dark.filter(([, at]) => at <= second).length;
   $("clock").textContent = `${Math.floor(second / 60)}:${String(Math.floor(second % 60)).padStart(2, "0")}`;
   $("time").value = second;
 }
@@ -219,16 +247,51 @@ function draw(state) {
   }));
   $("decide").hidden = !state.waiting;
   $("lost").hidden = state.waiting || state.busy || !state.sent.length;
-  const crewRow = (label, action) => (crew) => {
+  const crewRow = (...choices) => (crew) => {
     const row = text("li", `${crew} `);
-    const button = text("button", label, row);
-    button.className = "second";
-    button.addEventListener("click", () => decide(action, crew));
+    for (const [label, action] of choices) {
+      const button = text("button", label, row);
+      button.className = "second";
+      button.addEventListener("click", () => decide(action, crew));
+    }
     return row;
   };
-  $("sent").replaceChildren(...state.sent.map(crewRow("Crew dropped out", "crew lost")));
+  $("sent").replaceChildren(...state.sent.map(crewRow(["Job done", "crew done"], ["Repair fails", "repair failed"], ["Crew drops out", "crew lost"])));
   $("held").hidden = !state.waiting || !state.not_used.length;
-  $("not-used").replaceChildren(...state.not_used.map(crewRow("Use again", "crew back")));
+  $("not-used").replaceChildren(...state.not_used.map(crewRow(["Use again", "crew back"])));
+  $("finished").hidden = !state.closed.length;
+  $("closed").replaceChildren(...state.closed.map((job) => {
+    const row = text("li", "");
+    text("b", job.task[0].toUpperCase() + job.task.slice(1), row);
+    row.append(job.homes ? `, ${homesText(job.homes)}` : "", document.createElement("br"));
+    text("small", job.how, row);
+    return row;
+  }));
+  setRestored(state.restored, state.closed.length || state.restored.length ? state.jobs : null);
+  $("lines").textContent = state.events.length;
+  let last, block;
+  $("events").replaceChildren();
+  for (const { who, by, text: words, no } of state.events) {
+    if (who !== last || no) { // one heading for a row of lines from the same agent
+      block = text("li", "", $("events"));
+      if (no) block.className = "no";
+      text("b", who, block);
+      text("small", ` ${by}`, block);
+    }
+    last = no ? null : who;
+    text("div", words, block);
+  }
+  const fill = (id, heads, rows) => $(id).replaceChildren(...[heads, ...rows].map((cells, i) => {
+    const row = document.createElement("tr");
+    for (const cell of cells) text(i ? "td" : "th", cell, row);
+    return row;
+  }));
+  const share = (part, all) => `${Math.round((100 * part) / all)}%`;
+  fill("agents", ["Agent", "Runs", "Answer used", "Usual", "Slow (95%)", "Waited", "Retries", "Tokens in", "out"], state.agents.map((a) =>
+    [a.agent, a.runs, share(a.used, a.runs), `${a.usual.toFixed(2)} s`, `${a.slow.toFixed(2)} s`, `${a.waited.toFixed(0)} s`, a.retries, a.tokens_in || "none", a.tokens_out || "none"]));
+  fill("tools", ["Tool, used by", "Calls", "Worked", "Usual", "Slow (95%)", "Adds to prompts"], state.tools.map((t) =>
+    [`${t.tool}, ${t.agent}`, t.calls, share(t.worked, t.calls), `${(t.usual * 1000).toFixed(0)} ms`, `${(t.slow * 1000).toFixed(0)} ms`, `≤ ${t.adds} tokens`]));
+  $("settings").textContent = `Settings ${state.settings}. Tokens are "none" when simple rules stand in for the AI model.`;
   $("public").hidden = !state.update || state.waiting || state.busy;
   $("update").textContent = state.update;
   $("procedures").replaceChildren(...state.procedures.flatMap(({ kind, steps }) => {
@@ -270,18 +333,19 @@ async function loadRecording() {
   const { about, frames } = await reply.json();
   const views = [];
   for (const frame of frames) views.push({ ...views.at(-1), ...frame });
-  const wait = views.findIndex((view) => view.waiting);
-  const empty = { ...views[0], steps: views[0].steps.map((step) => ({ ...step, running: 0, done: 0 })), busy: false };
+  // The first plan, and the new plan after a repair that failed. The recording approves the later ones.
+  const waits = views.flatMap((view, i) => (view.waiting && !views[i - 1]?.waiting ? [i] : [])).slice(0, 2);
+  const empty = { ...views[0], events: [], agents: [], tools: [], jobs: [], steps: views[0].steps.map((step) => ({ ...step, running: 0, done: 0 })), busy: false };
   let place = -1, timer;
   const say = (words) => { $("about").textContent = `${about} ${words}`; };
   function next() {
     draw(views[++place]);
     $("lost").hidden = $("held").hidden = true; // these buttons need the real program
-    if (place === wait) say("The plan waits for you. Nothing real is sent.");
-    else if (place < views.length - 1) timer = setTimeout(next, 250);
-    else say("That was the whole run. Press Play to see it again.");
+    if (waits.includes(place)) say(place === waits[0] ? "The plan waits for you. Nothing real is sent." : "A repair failed, and code noticed. The new plan waits for you.");
+    else if (place < views.length - 1) timer = setTimeout(next, views[place].closed.length > (views[place - 1]?.closed.length ?? 0) ? 1500 : 250);
+    else say("Every job is closed. Open the lists below to see what each agent did. Press Play to see it again.");
   }
-  recording = { approve() { if (place === wait) { say("You approved the plan."); next(); } } };
+  recording = { approve() { if (waits.includes(place)) { say("You approved the plan."); next(); } } };
   onEnd = () => { clearTimeout(timer); place = -1; say("Now the workflow runs."); next(); };
   $("play").addEventListener("click", () => { clearTimeout(timer); place = -1; draw(empty); say("The workflow starts when the storm has passed."); });
   $("about").hidden = false;

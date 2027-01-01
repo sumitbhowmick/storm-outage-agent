@@ -5,12 +5,13 @@ difference.
 """
 from storm.agents.model import Model, ModelUnavailable
 from storm.agents.planning import describe, make_jobs, plan_by_rules, problems_in
+from storm.agents.prompts import PLANNER, READER, STEPS_WRITER
 from storm.agents.schemas import AgentTurn, ReportFacts
 from storm.agents.sources import JOBS, check_sources
 from storm.agents.tools import Tools
-from storm.agents.workflow import PLAN_ATTEMPTS, PLANNER, READER, STEPS_WRITER
 from storm.agents.world import World
 from storm.finder import find_by_checking
+from storm.settings import Settings
 
 MAX_TURNS = 6
 
@@ -70,7 +71,7 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
                 if not problems:
                     plan = turn.plan
                     break
-                if attempts == PLAN_ATTEMPTS:
+                if attempts == Settings.plan_attempts:
                     break
                 talk.append("Your plan broke these rules. Fix them and finish again:\n" + "\n".join(f"- {p}" for p in problems))
             else:

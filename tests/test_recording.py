@@ -24,11 +24,12 @@ def test_a_recording_waits_for_approval_before_any_crew_is_sent(grid, network, t
     assert rebuilt(changes(views)) == views
     waits = [view["waiting"] for view in views].index(True)
     assert all(not view["sent"] for view in views[: waits + 1])
-    assert views[-1]["sent"] and views[-1]["update"]
+    assert any(view["sent"] for view in views) and views[-1]["jobs"] == [] and len(views[-1]["restored"]) > 0
 
 
 def test_the_published_recording_is_complete():
     run = json.loads((ROOT / "web/run.json").read_text(encoding="utf-8"))
     views = rebuilt(run["frames"])
-    assert any(view["waiting"] for view in views) and views[-1]["sent"] and not views[-1]["busy"]
+    assert any(view["waiting"] for view in views) and views[-1]["jobs"] == [] and not views[-1]["busy"]
+    assert any("still out" in event["text"] for event in views[-1]["events"]), "it should show a repair that failed"
     assert "ecorded on" in run["about"]

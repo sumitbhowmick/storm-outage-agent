@@ -4,7 +4,7 @@
 
 ## Decision
 
-Record every step, tool call and model call with OpenTelemetry. Keep names, times and counts only.
+Record every step, tool call and model call with OpenTelemetry. Keep names, times and counts only. [Record 21](0021-tell-the-story-in-the-codes-own-words.md) later added a switch for made-up storms.
 
 ## Why
 

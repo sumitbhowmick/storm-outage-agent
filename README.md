@@ -20,7 +20,7 @@ uv run pytest
 uv run python -m http.server -d web
 ```
 
-Then open http://localhost:8000 and press Play. To record a different storm, run `uv run python -m storm.replay --faults 6 --seed 5`.
+Then open http://localhost:8000 and press Play. It plays a whole recorded storm, and you approve the plans. To record another one, run `uv run python -m storm.agents.recording --faults 6 --seed 5`.
 
 To run a storm through the agents, get a free [Gemini API key](https://aistudio.google.com/apikey), put `GEMINI_API_KEY=...` in a file named `.env`, and run `uv run python -m storm.agents.run`. Use `storm.agents.live` instead of `storm.agents.run` to see it in the browser at http://localhost:8000. Add `--stand-in` to either to try it without a key.
 
@@ -39,6 +39,8 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 - **Load and tracing:** what slows down first as a storm grows, measured with k6 and OpenTelemetry. [Results](docs/load-and-tracing.md).
 - **Record of decisions and risks:** who approved what and what they saw, in a record that shows later changes. The [risk register](docs/risks.md) lists what is still too dangerous for real use.
 - **Runs elsewhere:** in GitHub Codespaces, in a container, and as [tested but undeployed code for Azure](docs/running-elsewhere.md).
+- **Whole storm:** crews report back, and a job closes only when meters or customers confirm that the power is back. All 219 failed repairs in 80 storms were noticed.
+- **See and tune the agents:** every agent, tool and model call is traced with its result, time, waiting and tokens, and settings can be changed and compared without editing code. [How it works](docs/observability.md).
 - **Live view:** watch each step of the workflow beside the map, and approve the plan in the browser.
 
 ![The live view: the storm map, the workflow steps and the jobs](docs/live.png)

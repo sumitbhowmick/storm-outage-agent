@@ -15,16 +15,13 @@ from storm.agents.procedures import KeywordSearch, load_passages
 from storm.agents.tools import Tools, make_server
 from storm.agents.workflow import Services, build_workflow
 from storm.agents.world import make_world
-from storm.trace import report, span, start_recording
+from storm.trace import report, start_recording
 
 MODEL_SECONDS = 1.1  # the median of 90 calls to Gemini 3.5 Flash-Lite on 1 January 2027
 
 
 class SlowStandIn(StandIn):
-    def ask(self, instructions, content, answer):
-        with span(f"model {answer.__name__}"):
-            time.sleep(MODEL_SECONDS)
-            return super().ask(instructions, content, answer)
+    seconds = MODEL_SECONDS
 
 
 def main():

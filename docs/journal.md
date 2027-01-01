@@ -143,7 +143,29 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | A crew that returned to its first job would have caused an error | Reading the code while adding the record | The order is made active again, with a test | Test going back, not only forward |
 | My prediction was too careful: 1.5 seconds, and it took 0.77 | It was written down before the run | Nothing | A prediction can be wrong in both directions |
 
+## Phase 10: a whole storm, seen and tuned
+
+**Goal:** show a storm from the first alert until every home has power, see what each agent does, and tune it without editing code.
+
+**Decisions:** [close a job only when the power is back](decisions/0019-close-a-job-only-when-the-power-is-back.md), [let line crews inspect](decisions/0020-let-line-crews-inspect.md), [tell the story in the code's own words](decisions/0021-tell-the-story-in-the-codes-own-words.md), [keep the trace in an open standard](decisions/0022-keep-the-trace-in-an-open-standard.md), [tune in one file](decisions/0023-tune-in-one-file-and-record-the-settings.md), [publish a recording](decisions/0024-publish-a-recording-and-not-the-program.md).
+
+**Evidence:** all 219 failed repairs in 80 storms were noticed. In storms with 20 faults, the share of dark homes with a crew on the way rose from 27% to 96%. [How to see and tune the agents](observability.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| The story stopped at "crew sent" | Someone asked how we know that a repair worked | Crews report back, and meters and customers confirm it | Ask a newcomer to tell the story back to you |
+| The largest outage waited while both patrols guarded fallen wires | Counting homes with help on the way, as storms grow | Line crews may inspect | Valid plans can still be bad plans |
+| Crews went to a healthy transformer forever | A test that plays each storm to the end | Customers are asked when a meter stays silent | Test the end, not only each step |
+| A refused tool call looked like a success | Someone read the tracing code | The error is raised inside the measured part | Test that your tools show failures |
+| Waiting for the free limit looked like a slow model | The same review | Waiting, model time and retries are separate | Know what a number includes |
+| The saved trace lost lines when steps ran in parallel | The page said 28 reports and the file said 27 | One step writes at a time, with a test | Compare two independent counts |
+| A library wrote error texts into the trace | Each tool call was counted twice, so I looked at every entry | Only our own entries leave the program | Check what your libraries record |
+
 ## Still weak or unproven
+
+- A storm with 15 faults needs about 25 approvals, which is too many for one person.
+- Simulated customers always answer, and always tell the truth.
+- No trace viewer has been tried with this project yet.
 
 - No power engineer has reviewed the safety steps, and only one other person has rated sources, on 16 cases.
 - The Azure setup has never been deployed.

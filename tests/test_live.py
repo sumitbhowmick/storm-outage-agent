@@ -44,7 +44,8 @@ def test_a_person_approves_in_the_browser(page):
     state = settle(page)
     assert state["sent"] and state["update"]
     assert "crew sent" in {job["stage"] for job in state["jobs"]}
-    assert all(step["done"] and not step["running"] for step in state["steps"])
+    assert all(step["done"] and not step["running"] for step in state["steps"][:-1])
+    assert state["steps"][-1]["label"] == "Check finished repairs" and not state["steps"][-1]["done"]
 
 
 def test_a_lost_crew_leads_to_a_new_plan_and_a_new_approval(page):
@@ -55,6 +56,25 @@ def test_a_lost_crew_leads_to_a_new_plan_and_a_new_approval(page):
     assert state["waiting"]
     assert [step["done"] for step in state["steps"][-3:]] == [0, 0, 0]
     assert lost not in [job["crew"] for job in state["jobs"]]
+
+
+def test_homes_come_back_only_after_a_real_repair(page):
+    settle(page)
+    page.post("/decide", json={"action": "approve"})
+    state = settle(page)
+    crew = next(job["crew"] for job in state["jobs"] if job["stage"] == "crew sent" and job["task"] == "repair line")
+
+    page.post("/decide", json={"action": "repair failed", "text": crew})
+    state = settle(page)
+    assert state["restored"] == [] and state["closed"] == [] and state["waiting"]
+
+    page.post("/decide", json={"action": "approve"})
+    state = settle(page)
+    crew = next(job["crew"] for job in state["jobs"] if job["stage"] == "crew sent" and job["task"] == "repair line")
+    page.post("/decide", json={"action": "crew done", "text": crew})
+    state = settle(page)
+    assert state["restored"] and "answer again" in state["closed"][0]["how"]
+    assert page.post("/decide", json={"action": "crew done", "text": "crew-99"}).status_code == 409
 
 
 def test_a_change_keeps_a_crew_back(page):

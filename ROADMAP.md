@@ -36,7 +36,9 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - [x] **Disruptions:** pass or explain each scenario below
 - [x] **Live workflow view:** see which step each fault has reached, beside the map
 - [ ] **Security:** attack tests, with results before and after fixes
-- [ ] **Load benchmark:** quality, delay and cost as the storm grows, using k6
+- [x] **Whole storm:** crews report back, meters confirm each repair, and hidden faults appear
+- [x] **See and tune:** every call traced, settings in one file, and two settings compared
+- [x] **Load benchmark:** quality, delay and cost as the storm grows, using k6
 - [ ] **Public replay:** a recorded storm that anyone can play in a browser
 - [ ] **Reference architecture:** design, decision records and risk register
 

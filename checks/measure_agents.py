@@ -15,7 +15,8 @@ from storm.agents.model import Gemini, ModelUnavailable, StandIn
 from storm.agents.procedures import CombinedSearch, load_passages
 from storm.agents.schemas import ChangeRequest, ReportFacts, SearchQuestions
 from storm.agents.sources import check_sources
-from storm.agents.workflow import CHANGE_READER, READER, SEARCHER, crews_named
+from storm.agents.prompts import CHANGE_READER, READER, SEARCHER
+from storm.agents.workflow import crews_named
 from storm.agents.world import Crew
 
 ROOT = Path(__file__).parents[1]

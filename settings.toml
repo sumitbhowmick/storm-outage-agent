@@ -1,0 +1,13 @@
+# Change a value here to tune the agents. Nothing in the code needs to change. Each run records the values it used.
+# All settings and what they mean: src/storm/settings.py
+model = "gemini-3.5-flash-lite"
+calls_per_minute = 12
+timeout_seconds = 30
+tries = 3
+temperature = 0.0
+parallel = 32
+read_limit = 100
+searches = 4
+passages = 4
+plan_attempts = 2
+# prompts = "my-prompts"

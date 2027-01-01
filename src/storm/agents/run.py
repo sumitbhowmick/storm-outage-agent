@@ -14,12 +14,13 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from storm.agents.dispatch import DispatchLog
-from storm.agents.model import GEMINI_MODEL, Gemini, StandIn
+from storm.agents.model import Gemini, StandIn
 from storm.agents.procedures import ROOT, CombinedSearch, load_passages
 from storm.agents.tools import Tools, make_server
-from storm.agents.workflow import Services, build_workflow
+from storm.agents.workflow import Services, build_workflow, config_for
 from storm.agents.world import make_world
-from storm.trace import RECORDING, start_recording
+from storm.settings import load_settings
+from storm.trace import add_options, start_from
 
 
 def show(state):
@@ -50,25 +51,25 @@ def main():
     logging.disable(logging.WARNING)
     parser = argparse.ArgumentParser(description="Run one storm up to your approval.")
     parser.add_argument("--stand-in", action="store_true", help="use simple rules instead of an AI model")
-    parser.add_argument("--trace", action="store_true", help="record how long each step takes")
+    add_options(parser)
     parser.add_argument("--faults", type=int, default=5)
     parser.add_argument("--seed", type=int, default=2)
     options = parser.parse_args()
 
-    if options.trace:
-        start_recording(RECORDING)
+    start_from(options)
     load_dotenv(ROOT / ".env")
+    settings = load_settings()
     key = os.environ.get("GEMINI_API_KEY")
     if not options.stand_in and not key:
         sys.exit("Put GEMINI_API_KEY in .env, or add --stand-in to run without a model.")
-    model = StandIn() if options.stand_in else Gemini(key, os.environ.get("GEMINI_MODEL", GEMINI_MODEL))
+    model = StandIn() if options.stand_in else Gemini.from_settings(key, settings)
 
     world = make_world(options.faults, options.seed)
     saver = SqliteSaver(sqlite3.connect(ROOT / "state.sqlite", check_same_thread=False))
     tools = Tools(make_server(world, CombinedSearch(load_passages())))
-    workflow = build_workflow(Services(world, model, tools, DispatchLog(ROOT / "sent.sqlite")), saver)
+    workflow = build_workflow(Services(world, model, tools, DispatchLog(ROOT / "sent.sqlite"), settings), saver)
     storm = f"faults-{options.faults}-seed-{options.seed}-{'stand-in' if options.stand_in else 'gemini'}"
-    config = {"configurable": {"thread_id": storm}}
+    config = config_for(storm, settings)
 
     waiting = workflow.get_state(config)
     state = waiting.values if waiting.interrupts else workflow.invoke({"storm": storm}, config)

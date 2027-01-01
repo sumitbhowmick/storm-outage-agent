@@ -17,9 +17,15 @@ dependencies = [
     "uvicorn>=0.58.0",
 ]
 
+[project.optional-dependencies]
+observe = [
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
+]
+
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
     "pytest",
 ]
 

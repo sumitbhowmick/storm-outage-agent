@@ -24,3 +24,9 @@ Each record gives the decision, the reason, the evidence, the cost, what else wa
 | 16 | [Ask meters together](0016-ask-meters-together.md) | Load | Measured |
 | 17 | [Ask raters one thing at a time](0017-ask-raters-one-thing-at-a-time.md) | Quality | Tested with one person |
 | 18 | [Run in Codespaces first, and Azure only as code](0018-run-in-codespaces-first-and-azure-only-as-code.md) | Running elsewhere | Tested, not deployed |
+| 19 | [Close a job only when the power is back](0019-close-a-job-only-when-the-power-is-back.md) | Whole storm | Measured in simulation |
+| 20 | [Let line crews inspect when no patrol is free](0020-let-line-crews-inspect.md) | Whole storm | Measured |
+| 21 | [Tell the story in the code's own words](0021-tell-the-story-in-the-codes-own-words.md) | Seeing and tuning | Tested |
+| 22 | [Keep the trace in an open standard](0022-keep-the-trace-in-an-open-standard.md) | Seeing and tuning | Compared on paper, sending tested |
+| 23 | [Tune in one file, and record the settings](0023-tune-in-one-file-and-record-the-settings.md) | Seeing and tuning | Measured with a stand-in |
+| 24 | [Publish a recording, and not the program](0024-publish-a-recording-and-not-the-program.md) | Whole storm | Tested |

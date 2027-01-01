@@ -20,10 +20,10 @@ from storm.agents.schemas import (
     Steps,
     TaskSteps,
 )
+from storm.settings import Settings
+from storm.trace import keep_words, span
 
-from storm.trace import span
-
-GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_MODEL = Settings.model
 JUDGE_MODEL = "gemini-3.5-flash"  # a different model, so that no agent marks its own work
 FAILURES_BEFORE_PAUSE = 5
 PAUSE_SECONDS = 60
@@ -38,12 +38,20 @@ class Model(Protocol):
     def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer: ...
 
 
+def model_span(model: str, instructions: str, content: str, answer: type):
+    return span(
+        f"model {answer.__name__}",
+        words={"system": instructions, "input": content},
+        **{"gen_ai.operation.name": "chat", "gen_ai.request.model": model, "characters": len(instructions) + len(content)},
+    )
+
+
 class Gemini:
-    def __init__(self, key: str, model: str = GEMINI_MODEL, calls_per_minute: int = 12, timeout_seconds: int = 30, address: str | None = None):
+    def __init__(self, key: str, model: str = GEMINI_MODEL, calls_per_minute: int = 12, timeout_seconds: int = 30, address: str | None = None, tries: int = 3, temperature: float = 0):
         from google import genai
 
         self.client = genai.Client(api_key=key, http_options={"timeout": timeout_seconds * 1000, "retry_options": {"attempts": 1}, "base_url": address})
-        self.model = model
+        self.model, self.tries, self.temperature = model, tries, temperature
         self.gap = 60 / calls_per_minute
         self.next_call = 0.0
         self.lock = threading.Lock()
@@ -53,33 +61,55 @@ class Gemini:
         self.paused_until = 0.0
 
     def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer:
-        with span(f"model {answer.__name__}", model=self.model) as current:
-            return self._ask(instructions, content, answer, current)
+        with model_span(self.model, instructions, content, answer) as current:
+            used = {"tries": 0, "wait_seconds": 0.0, "model_seconds": 0.0, "gen_ai.usage.input_tokens": 0, "gen_ai.usage.output_tokens": 0}
+            try:
+                result = self._ask(instructions, content, answer, used)
+            finally:
+                current.set_attributes(used)  # also when it failed, because failed tries cost time and tokens too
+            keep_words(current, output=result.model_dump_json())
+            return result
 
-    def _ask(self, instructions, content, answer, current):
+    @classmethod
+    def from_settings(cls, key: str, settings: Settings):
+        s = settings
+        return cls(key, s.model, s.calls_per_minute, s.timeout_seconds, tries=s.tries, temperature=s.temperature)
+
+    def _ask(self, instructions, content, answer, used):
         from google.genai import errors
 
         config = {
             "system_instruction": instructions,
             "response_mime_type": "application/json",
             "response_schema": answer,
-            "temperature": 0,
+            "temperature": self.temperature,
         }
         problem = None
-        for attempt in range(3):
+        for attempt in range(self.tries):
             if time.monotonic() < self.paused_until:  # it just failed many times, so don't make people wait for it again
                 raise ModelUnavailable(f"Paused after {FAILURES_BEFORE_PAUSE} failures in a row")
-            self._wait_for_turn()
+            used["wait_seconds"] += self._wait_for_turn()
+            used["tries"] += 1
             started = time.perf_counter()
             try:
-                reply = self.client.models.generate_content(model=self.model, contents=content, config=config)
+                try:
+                    reply = self.client.models.generate_content(model=self.model, contents=content, config=config)
+                finally:
+                    used["model_seconds"] += time.perf_counter() - started
+                usage = reply.usage_metadata
+                tokens_in = usage.prompt_token_count or 0
+                tokens_out = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+                used["gen_ai.usage.input_tokens"] += tokens_in
+                used["gen_ai.usage.output_tokens"] += tokens_out
                 result = answer.model_validate_json(reply.text or "")
             except (errors.APIError, ValidationError, OSError) as error:
                 problem = error
                 self._failed(f"{getattr(error, 'code', type(error).__name__)}: {str(error)[:1500]}")
                 if isinstance(error, errors.ClientError) and error.code != 429:
                     break
-                time.sleep(2**attempt * 2)
+                if attempt + 1 < self.tries:
+                    used["wait_seconds"] += 2**attempt * 2
+                    time.sleep(2**attempt * 2)
                 continue
             except Exception as error:  # the network library has its own timeout errors
                 if "timeout" not in type(error).__name__.lower():
@@ -88,14 +118,12 @@ class Gemini:
                 self._failed(type(error).__name__)
                 continue
             self.in_a_row = 0
-            usage = reply.usage_metadata
             self.log.append({
                 "answer": answer.__name__,
                 "seconds": time.perf_counter() - started,
-                "tokens_in": usage.prompt_token_count or 0,
-                "tokens_out": (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),
+                "tokens_in": tokens_in,
+                "tokens_out": tokens_out,
             })
-            current.set_attributes({"tries": attempt + 1, **{k: self.log[-1][k] for k in ("tokens_in", "tokens_out")}})
             return result
         raise ModelUnavailable(f"{type(problem).__name__}: {str(problem)[:300]}")
 
@@ -107,19 +135,29 @@ class Gemini:
                 self.paused_until = time.monotonic() + PAUSE_SECONDS
                 self.in_a_row = 0
 
-    def _wait_for_turn(self):
+    def _wait_for_turn(self) -> float:
         """Space calls out so that the free tier's limit per minute isn't reached."""
         with self.lock:
             now = time.monotonic()
             start = max(now, self.next_call)
             self.next_call = start + self.gap
         time.sleep(start - now)
+        return start - now
 
 
 class StandIn:
     """Simple rules instead of a model. Free and repeatable, so tests use it. Also the baseline a real model must beat."""
 
+    seconds = 0.0  # set this to make it as slow as a real model
+
     def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer:
+        with model_span("simple rules", instructions, content, answer) as current:
+            time.sleep(self.seconds)
+            result = self._answer(content, answer)
+            keep_words(current, output=result.model_dump_json())
+            return result
+
+    def _answer(self, content: str, answer: type[Answer]) -> Answer:
         text = content.lower()
 
         def has(*patterns):
@@ -159,10 +197,10 @@ class StandIn:
     def _single_agent_turn(self, content: str) -> AgentTurn:
         if "FAULTS FOUND" not in content:
             reports = re.findall(r'^<message id="(.+?)">\n(.*?)\n</message>', content, re.MULTILINE | re.DOTALL)
-            facts = [NumberedFacts(report=id, **self.ask("", text, ReportFacts).model_dump()) for id, text in reports]
+            facts = [NumberedFacts(report=id, **self._answer(text, ReportFacts).model_dump()) for id, text in reports]
             return AgentTurn(action="find_faults", facts=facts)
         tasks = sorted(set(re.findall(r"^- .+?: (make safe|inspect|repair line|replace transformer), needs", content, re.MULTILINE)))
         if "SEARCH RESULTS" not in content:
             return AgentTurn(action="search", questions=tasks)
-        steps = self.ask("", content.split("SEARCH RESULTS")[1], Steps).steps
+        steps = self._answer(content.split("SEARCH RESULTS")[1], Steps).steps
         return AgentTurn(action="finish", steps=[TaskSteps(task=task, steps=steps) for task in tasks], plan=Plan(assignments=[], waiting=[]))

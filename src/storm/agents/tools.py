@@ -3,6 +3,7 @@
 To use them from another MCP client: uv run python -m storm.agents.tools
 """
 import asyncio
+import json
 
 from mcp import Client
 from mcp.server import MCPServer
@@ -10,7 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from storm.agents.procedures import CombinedSearch, load_passages
 from storm.agents.world import World, make_world
-from storm.trace import span
+from storm.trace import keep_words, span
 
 
 def make_server(world: World, search) -> MCPServer:
@@ -52,11 +53,16 @@ class Tools:
             async with Client(self.server) as client:
                 return await client.call_tool(name, arguments)
 
-        with span(f"tool {name}"):
+        about = {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}
+        with span(f"tool {name}", words={"input": json.dumps(arguments)}, **about) as current:
             result = asyncio.run(run())
-        if result.is_error:
-            raise ValueError(result.content[0].text)
-        return result.structured_content["result"]
+            if result.is_error:  # inside the span, or a refused call would look like a success
+                raise ValueError(result.content[0].text)
+            answer = result.structured_content["result"]
+            text = json.dumps(answer)
+            current.set_attribute("characters", len(text))
+            keep_words(current, output=text)
+            return answer
 
 
 if __name__ == "__main__":

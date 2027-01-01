@@ -30,7 +30,7 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - [x] **Grid and simulator:** load one SMART-DS area and generate a storm with lost, late and false alerts
 - [x] **Fault finder:** locate faults without AI, and publish the accuracy, including failures
 - [x] **Live map:** play a storm on a map
-- [ ] **Agents:** go from first alert to an approved plan, with human approval
+- [x] **Agents:** go from first alert to an approved plan, with human approval
 - [ ] **Quality checks:** automatic tests and an AI judge checked against human ratings
 - [ ] **One agent or several:** the same test cases on both designs, with quality, speed and cost
 - [ ] **Disruptions:** pass or explain each scenario below

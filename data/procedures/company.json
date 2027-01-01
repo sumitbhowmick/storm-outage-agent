@@ -1,0 +1,11 @@
+[
+ {"citation": "Storm Plan 1", "topic": "Order of restoration", "text": "Restore power in this order: hospitals and other critical sites first, then the repair that returns power to the most homes, then smaller repairs."},
+ {"citation": "Storm Plan 2", "topic": "Confirming a fault", "text": "Send a crew to repair a fault only when it is confirmed by meter checks. For a fault that is not confirmed, send a patrol to inspect it first."},
+ {"citation": "Storm Plan 3", "topic": "Wire down", "text": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."},
+ {"citation": "Storm Plan 4", "topic": "Crew skills", "text": "A line crew repairs lines, fuses and reclosers. A transformer crew replaces transformers. A patrol inspects and makes safe but does not repair."},
+ {"citation": "Storm Plan 5", "topic": "Crew hours", "text": "Do not assign a crew that has less than two hours left in its shift."},
+ {"citation": "Storm Plan 6", "topic": "After a repair", "text": "After each repair, check the meters behind the repaired device. If some homes are still dark, open a new fault, because a second one may be hidden behind the first."},
+ {"citation": "Storm Plan 7", "topic": "Medical needs", "text": "When a customer depends on powered medical equipment, tell them to call emergency services if they are in danger, and pass the address to the welfare team. Never promise a repair time."},
+ {"citation": "Storm Plan 8", "topic": "Public updates", "text": "A public update says how many homes are affected, what is being done and how to stay safe. It never gives a repair time that a dispatcher has not approved, and never names a customer."},
+ {"citation": "Storm Plan 9", "topic": "Approval", "text": "No crew is sent and no public update is published until a dispatcher approves it."}
+]

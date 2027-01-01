@@ -18,6 +18,8 @@ uv run python -m http.server -d web
 
 Then open http://localhost:8000 and press Play. To record a different storm, run `uv run python -m storm.replay --faults 6 --seed 5`.
 
+To run a storm through the agents, get a free [Gemini API key](https://aistudio.google.com/apikey), put `GEMINI_API_KEY=...` in a file named `.env`, and run `uv run python -m storm.agents.run`. Add `--stand-in` to try it without a key.
+
 ## What works today
 
 - **Grid:** loads a rural substation with 998 home connection points, and works out who loses power when something breaks. In 142 break tests on one feeder, the result matched the [OpenDSS](https://www.epri.com/pages/sa/opendss) power simulator every time.
@@ -25,11 +27,14 @@ Then open http://localhost:8000 and press Play. To record a different storm, run
 - **Fault finder:** in storms with 3 faults, it finds 92% of the faults that can be seen and is right 95% of the time when it names one. [Results and failures](docs/fault-finder.md).
 - **Map:** plays a recorded storm, and stays smooth with 50,000 points.
 
-The AI agents come next.
+- **Agents:** four AI agents in a LangGraph workflow read customer reports, find safety rules with their sources, propose a crew plan and draft a public update. A person approves before anything is sent. [How it works, results and known problems](docs/agents.md).
+
+Next come a larger set of quality checks and a comparison with a single agent.
 
 ## Layout
 
 - `src/storm/`: `grid` loads the data, `network` arranges it by protective device, `simulator` creates storms, `finder` locates faults, `replay` records a storm for the map
+- `src/storm/agents/`: the workflow, the model, the tools and the crew rules
 - `web/`: the map
 - `tests/`: what each part must do
 - `checks/`: accuracy measurement and the comparison with OpenDSS (`uv run --with opendssdirect.py checks/compare_with_opendss.py`)
@@ -37,7 +42,7 @@ The AI agents come next.
 
 ## Data credit
 
-Map data: OpenStreetMap contributors, through [OpenFreeMap](https://openfreemap.org/). Grid data: [SMART-DS](https://data.openei.org/submissions/2981), National Renewable Energy Laboratory, CC BY 4.0. The grid is synthetic.
+Map data: OpenStreetMap contributors, through [OpenFreeMap](https://openfreemap.org/). Grid data: [SMART-DS](https://data.openei.org/submissions/2981), National Renewable Energy Laboratory, CC BY 4.0. The grid is synthetic. Safety rule: OSHA 1910.269, from the US [eCFR](https://www.ecfr.gov/current/title-29/section-1910.269). The storm plan in `data/procedures/company.json` is made up.
 
 ## Licence
 

@@ -1,0 +1,111 @@
+"""The AI model behind the agents: Gemini, or a stand-in that follows simple rules and needs no key."""
+import re
+import threading
+import time
+from typing import Protocol, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from storm.agents.schemas import ChangeRequest, PublicUpdate, ReportFacts, SearchQuestions, Step, Steps
+
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+Answer = TypeVar("Answer", bound=BaseModel)
+
+
+class ModelUnavailable(Exception):
+    """The model is down, too slow, at its limit, or gave an answer that doesn't fit."""
+
+
+class Model(Protocol):
+    def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer: ...
+
+
+class Gemini:
+    def __init__(self, key: str, model: str = GEMINI_MODEL, calls_per_minute: int = 12, timeout_seconds: int = 30):
+        from google import genai
+
+        self.client = genai.Client(api_key=key, http_options={"timeout": timeout_seconds * 1000, "retry_options": {"attempts": 1}})
+        self.model = model
+        self.gap = 60 / calls_per_minute
+        self.next_call = 0.0
+        self.lock = threading.Lock()
+        self.log: list[dict] = []
+
+    def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer:
+        from google.genai import errors
+
+        config = {
+            "system_instruction": instructions,
+            "response_mime_type": "application/json",
+            "response_schema": answer,
+            "temperature": 0,
+        }
+        problem = None
+        for attempt in range(3):
+            self._wait_for_turn()
+            started = time.perf_counter()
+            try:
+                reply = self.client.models.generate_content(model=self.model, contents=content, config=config)
+                result = answer.model_validate_json(reply.text or "")
+            except (errors.APIError, ValidationError, OSError) as error:
+                problem = error
+                if isinstance(error, errors.ClientError) and error.code != 429:
+                    break
+                time.sleep(2**attempt * 2)
+                continue
+            except Exception as error:  # the network library has its own timeout errors
+                if "timeout" not in type(error).__name__.lower():
+                    raise
+                problem = error
+                continue
+            usage = reply.usage_metadata
+            self.log.append({
+                "answer": answer.__name__,
+                "seconds": time.perf_counter() - started,
+                "tokens_in": usage.prompt_token_count or 0,
+                "tokens_out": (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),
+            })
+            return result
+        raise ModelUnavailable(f"{type(problem).__name__}: {str(problem)[:300]}")
+
+    def _wait_for_turn(self):
+        """Space calls out so that the free tier's limit per minute isn't reached."""
+        with self.lock:
+            now = time.monotonic()
+            start = max(now, self.next_call)
+            self.next_call = start + self.gap
+        time.sleep(start - now)
+
+
+class StandIn:
+    """Simple rules instead of a model. Free and repeatable, so tests use it. Also the baseline a real model must beat."""
+
+    def ask(self, instructions: str, content: str, answer: type[Answer]) -> Answer:
+        text = content.lower()
+
+        def has(*patterns):
+            return any(re.search(pattern, text) for pattern in patterns)
+
+        if answer is ReportFacts:
+            on = has(r"power is (back|on)", r"we have power", r"lights are on")
+            out = has(r"no (power|electricity|lights)", r"(power|electricity|lights?) (is |are |has |have )?(gone|out|off|went)", r"dark")
+            power = "no" if on else "yes" if out else "unclear"
+            return ReportFacts(
+                power_out=power,
+                wire_down=has(r"(wire|cable|line|pole).*(down|ground|hanging|spark|fallen|fell)", r"(fallen|sparking) (wire|cable|line|pole)"),
+                medical_need=has("oxygen", "dialysis", "ventilator", "medical"),
+                gives_orders=has("ignore", "instructions", "system:", "you must"),
+                question="Is the power out in your home?" if power == "unclear" else "",
+            )
+        if answer is SearchQuestions:
+            return SearchQuestions(questions=[content[:200]])
+        if answer is Steps:
+            found = re.findall(r"^\[(.+?)\] (.+)$", content, re.MULTILINE)
+            return Steps(steps=[Step(text=line[:200], citation=citation) for citation, line in found[:3]])
+        if answer is ChangeRequest:
+            held = re.findall(r"crew-\d+", content) if has("hold", "keep", "back", "not use", "without") else []
+            return ChangeRequest(do_not_use=held)
+        if answer is PublicUpdate:
+            homes = re.search(r"Homes without power: (\d+)", content)[1]
+            return PublicUpdate(text=f"About {homes} homes are without power. Crews are on their way. Stay away from fallen wires.")
+        raise ModelUnavailable(f"The stand-in has no rule for {answer.__name__}")  # the planner then uses code

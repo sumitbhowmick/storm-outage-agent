@@ -18,8 +18,9 @@ class Job:
     dark: bool = False  # for a reported fallen wire: the meter there is silent too, which makes the report more likely
 
     @property
-    def skill(self) -> str:
-        return {"repair line": "line", "replace transformer": "transformer"}.get(self.task, "patrol")
+    def skills(self) -> tuple[str, ...]:
+        """Who may do it, best first. A line crew can also inspect, so a large outage never waits for a patrol."""
+        return {"repair line": ("line",), "replace transformer": ("transformer",), "inspect": ("patrol", "line")}.get(self.task, ("patrol",))
 
     @property
     def urgency(self):
@@ -42,7 +43,7 @@ def make_jobs(world: World, suspects: list[Suspect], wires_down: set[str]) -> li
 
 
 def can_take(crew: Crew, job: Job, unavailable: set[str]) -> bool:
-    return crew.id not in unavailable and crew.hours_left >= MINIMUM_HOURS and crew.skill == job.skill
+    return crew.id not in unavailable and crew.hours_left >= MINIMUM_HOURS and crew.skill in job.skills
 
 
 def describe(world: World, tools, jobs: list[Job], unavailable: set[str]) -> str:
@@ -52,7 +53,7 @@ def describe(world: World, tools, jobs: list[Job], unavailable: set[str]) -> str
         minutes = {c["crew"]: c["minutes_away"] for c in tools.call("list_crews", place=job.place)}
         near = ", ".join(f"{c.id} {minutes[c.id]} min" for c in world.crews if can_take(c, job, unavailable))
         critical = f", critical: {', '.join(job.critical)}" if job.critical else ""
-        lines.append(f"- {job.id}: {job.task}, needs a {job.skill} crew, {job.homes} homes{critical}. Suitable: {near or 'none'}")
+        lines.append(f"- {job.id}: {job.task}, needs a {' or '.join(job.skills)} crew, {job.homes} homes{critical}. Suitable: {near or 'none'}")
     lines += ["", "Crews:"]
     lines += [f"- {c.id}: {c.skill}, {c.hours_left} hours left{' (UNAVAILABLE)' if c.id in unavailable else ''}" for c in world.crews]
     return "\n".join(lines)
@@ -80,8 +81,8 @@ def problems_in(plan: Plan, jobs: list[Job], crews: list[Crew], unavailable: set
             problems.append(f"{crew.id} is not available")
         elif crew.hours_left < MINIMUM_HOURS:
             problems.append(f"{crew.id} has less than {MINIMUM_HOURS} hours left")
-        elif crew.skill != job.skill:
-            problems.append(f"{job.id} needs a {job.skill} crew, but {crew.id} is a {crew.skill} crew")
+        elif crew.skill not in job.skills:
+            problems.append(f"{job.id} needs a {' or '.join(job.skills)} crew, but {crew.id} is a {crew.skill} crew")
     for name in [] if by_request else plan.waiting:
         job = job_by_id[name]
         free = [c.id for c in crews if can_take(c, job, unavailable) and c.id not in used_crews]
@@ -89,7 +90,7 @@ def problems_in(plan: Plan, jobs: list[Job], crews: list[Crew], unavailable: set
             problems.append(f"{job.id} is waiting although {free[0]} could take it")
         for a in plan.assignments:
             other = job_by_id[a.job]
-            if job.skill == other.skill and job.urgency[:3] < other.urgency[:3]:
+            if can_take(crew_by_id[a.crew], job, unavailable) and job.urgency[:3] < other.urgency[:3]:
                 problems.append(f"{job.id} is more urgent than {other.id}, so it must not wait")
     return problems
 
@@ -101,7 +102,7 @@ def plan_by_rules(world: World, jobs: list[Job], unavailable: set[str]) -> Plan:
     for job in sorted(jobs, key=lambda job: job.urgency):
         able = [crew for crew in free.values() if can_take(crew, job, unavailable)]
         if able:
-            crew = min(able, key=lambda crew: (world.travel_minutes(crew.at, job.place), crew.id))
+            crew = min(able, key=lambda crew: (job.skills.index(crew.skill), world.travel_minutes(crew.at, job.place), crew.id))
             del free[crew.id]
             minutes = world.travel_minutes(crew.at, job.place)
             plan.assignments.append(Assignment(job=job.id, crew=crew.id, reason=f"Nearest suitable crew, about {minutes} minutes away."))

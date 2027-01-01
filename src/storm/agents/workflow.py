@@ -38,7 +38,7 @@ Each step must cite the passage it comes from. Leave out anything the passages d
 
 PLANNER = """You assign repair crews during a storm. Follow these rules:
 - Use each crew at most once, and give each job at most one crew.
-- The crew's skill must match the skill the job needs. Never use a crew with under 2 hours left, or one that is unavailable.
+- The crew's skill must be one that the job needs. For an inspection, use a line crew only if no patrol is free. Never use a crew with under 2 hours left, or one that is unavailable.
 - Jobs are listed most urgent first, so serve them in that order: "make safe" jobs, then jobs with critical sites, then jobs with the most homes.
 - Among suitable crews, prefer the nearest.
 - List a job as waiting only if no suitable crew is free.

@@ -1,0 +1,28 @@
+# Publishes the folder "web" as a free public page. It does nothing until Pages is turned on:
+# Settings, Pages, Source: GitHub Actions.
+name: public page
+on:
+  push:
+    branches: [main]
+    paths: [web/**, .github/workflows/page.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: page
+jobs:
+  publish:
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: web
+      - id: page
+        uses: actions/deploy-pages@v5.0.1

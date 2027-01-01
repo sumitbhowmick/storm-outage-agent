@@ -53,6 +53,7 @@
 <main>
   <div id="map"></div>
   <aside id="panel" hidden>
+    <p id="about" hidden></p>
     <h2>Workflow</h2>
     <ol id="steps"></ol>
     <p id="problem" role="alert" hidden></p>
@@ -155,12 +156,12 @@ function show(second) {
   $("time").value = second;
 }
 
-let playing = false, previous;
+let playing = false, previous, onEnd = () => {};
 function frame(now) {
   if (!playing) return;
   show(Math.min(end, shown + ((now - previous) / 1000) * (end / PLAY_SECONDS)));
   previous = now;
-  if (shown >= end) setPlaying(false);
+  if (shown >= end) { setPlaying(false); onEnd(); }
   else requestAnimationFrame(frame);
 }
 function setPlaying(on) {
@@ -173,7 +174,7 @@ function setPlaying(on) {
   }
 }
 $("time").max = end;
-$("time").addEventListener("input", (event) => { setPlaying(false); show(Number(event.target.value)); });
+$("time").addEventListener("input", (event) => { setPlaying(false); show(Number(event.target.value)); if (shown >= end) onEnd(); });
 $("play").addEventListener("click", () => setPlaying(!playing));
 show(0);
 
@@ -181,7 +182,9 @@ show(0);
 const text = (tag, content, parent) => { const node = document.createElement(tag); node.textContent = content; parent?.append(node); return node; };
 const homesText = (n) => `${n} ${n === 1 ? "home" : "homes"}`;
 let drawn = "";
+let recording = null; // set when there is no server, only a recorded run
 async function decide(action, words = "") {
+  if (recording) return recording.approve();
   for (const button of document.querySelectorAll("aside button")) button.disabled = true;
   await fetch("decide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, text: words }) });
   drawn = "";
@@ -260,11 +263,39 @@ $("decide").addEventListener("submit", (event) => {
   decide(words ? "change" : "approve", words);
 });
 $("stop").addEventListener("click", () => decide("stop"));
-if (await refresh()) {
+// A recorded run: the storm plays first, then the workflow, which waits for the visitor to approve.
+async function loadRecording() {
+  const reply = await fetch("run.json").catch(() => null);
+  if (!reply?.ok) return false;
+  const { about, frames } = await reply.json();
+  const views = [];
+  for (const frame of frames) views.push({ ...views.at(-1), ...frame });
+  const wait = views.findIndex((view) => view.waiting);
+  const empty = { ...views[0], steps: views[0].steps.map((step) => ({ ...step, running: 0, done: 0 })), busy: false };
+  let place = -1, timer;
+  const say = (words) => { $("about").textContent = `${about} ${words}`; };
+  function next() {
+    draw(views[++place]);
+    $("lost").hidden = $("held").hidden = true; // these buttons need the real program
+    if (place === wait) say("The plan waits for you. Nothing real is sent.");
+    else if (place < views.length - 1) timer = setTimeout(next, 250);
+    else say("That was the whole run. Press Play to see it again.");
+  }
+  recording = { approve() { if (place === wait) { say("You approved the plan."); next(); } } };
+  onEnd = () => { clearTimeout(timer); place = -1; say("Now the workflow runs."); next(); };
+  $("play").addEventListener("click", () => { clearTimeout(timer); place = -1; draw(empty); say("The workflow starts when the storm has passed."); });
+  $("about").hidden = false;
+  $("change").hidden = $("stop").hidden = true;
+  say("Press Play. The workflow starts when the storm has passed.");
+  draw(empty);
+  return true;
+}
+const live = await refresh();
+if (live || (await loadRecording())) {
   $("panel").hidden = false;
   map.resize();
   map.fitBounds(bounds, { padding: 40, duration: 0 });
-  setInterval(refresh, 1000);
+  if (live) setInterval(refresh, 1000);
 }
 document.body.dataset.ready = "yes";
 window.stormMap = { map, show, end };

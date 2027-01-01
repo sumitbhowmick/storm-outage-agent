@@ -1,0 +1,135 @@
+# Build journal
+
+What was decided, tested, got wrong and learned in each phase. Nothing is tidied up afterwards: the mistakes are the useful part. The reasons and evidence for each choice are in the [decision records](decisions/README.md).
+
+All phases so far were built on 1 January 2027, so "over time" means the order of the work, not months of use.
+
+## Lessons that came back in more than one phase
+
+1. **A passing test may pass for the wrong reason.** Open switches (phase 1), a lucky sort order (phase 7) and a load test with instant meters (phase 8) all looked fine. Breaking the code on purpose is the quickest way to find out.
+2. **Suspect the measurement before the code.** A hidden browser window looked like a slow map (phase 3). An unfair rule looked like a weak rival (phase 5).
+3. **What a model says about its work is not evidence.** It said that it had held a crew back, and had not (phase 4).
+4. **Most faults sit where two parts meet.** Square brackets around a citation (phase 4), "Crew 2" instead of "crew-2", and "waiting" in the field for a crew (phase 5). In each case the model's meaning was right, and my code didn't accept the form.
+5. **Use the thing yourself.** All tests passed, and a held-back crew could still never return (phase 6).
+6. **Silence is dangerous.** A skipped line in the grid file (phase 1), an ignored request (phase 4) and a fault list that stopped updating (phase 8) gave no warning. Each now stops or says so.
+
+## Phase 1: the grid
+
+**Goal:** load a realistic grid and work out who loses power when something breaks.
+
+**Decisions:** [a synthetic grid, checked with OpenDSS](decisions/0005-use-a-synthetic-grid-and-check-it-with-opendss.md).
+
+**Evidence:** 142 of 142 break tests gave the same result as OpenDSS.
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| 112 of 641 homes on the second feeder seemed cut off. My first guess, a missing file, was wrong: one transformer was written in a different style | The number was too large to be true | The loader reads both styles, and stops on anything it can't read | Never skip data in silence |
+| Open switches could be read as closed, and no test noticed | I broke the code on purpose | A test with one open switch | Passing tests show only what they check |
+
+## Phase 2: storms and the fault finder
+
+**Goal:** find faults from alerts that are lost, late, repeated or false.
+
+**Decisions:** [check meters instead of counting alerts](decisions/0001-check-meters-instead-of-counting-alerts.md).
+
+**Evidence:** with 3 faults, 92% of visible faults found and 95% right when named. Counting alone was right 35% of the time. [All results](fault-finder.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| Two tests assumed that one random storm was typical | They failed on ordinary storms | They now use 50 and 10 storms | One random example proves little |
+| "Confirmed" was given too easily | Comparing the label with the real faults | It now needs two silent meters inside and one that answers outside. It is right 99 to 100% of the time | A label is a promise, so measure it |
+
+## Phase 3: the map
+
+**Goal:** play a storm on a map.
+
+**Decisions:** [MapLibre alone](decisions/0002-draw-the-map-with-maplibre-alone.md).
+
+**Evidence:** 59 to 60 frames a second with 50,898 points.
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| The map seemed to run at 1 frame a second | The same test in a visible window | Nothing in the code: browsers slow down hidden pages | Check the measurement first |
+
+## Phase 4: the agents
+
+**Goal:** go from the first alert to a plan that a person approved.
+
+**Decisions:** [code checks the model](decisions/0003-let-code-check-what-the-model-proposes.md), [LangGraph with saved steps](decisions/0006-run-the-work-in-langgraph-and-save-every-step.md), [a small model and a stand-in](decisions/0007-use-a-small-model-and-a-stand-in.md), [search by words and meaning](decisions/0008-search-by-words-and-by-meaning.md).
+
+**Evidence:** a full storm runs on a real model, and continues after a crash without sending a crew twice. [All results](agents.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| Every safety step was lost. The model copied citations with their square brackets, so none matched | The first run on a real model. All tests had passed | Brackets are removed, with a test | Run the real model early |
+| A dispatcher's request was overruled by my plan checker, and nobody was told | The second real run | A request may break the order of jobs, but not the safety rules. A fallback now tells the dispatcher to check | A checker must know who may break which rule |
+| The model said that a crew was held back, and used it | The third real run | Code turns the request into a rule | Don't accept a model's word about its own work |
+| A paragraph of the safety rule got the wrong number | Checking the imported paragraphs | The reader of the rule was corrected | Check a sample of imported data by eye |
+
+## Phase 5: quality checks
+
+**Goal:** turn "it seems good" into numbers, on every change.
+
+**Decisions:** [check that each source fits](decisions/0009-check-that-each-source-fits-and-show-it.md), [four agents or one, still open](decisions/0014-compare-four-agents-with-one.md).
+
+**Evidence:** 27 of 30 reports fully right, against 14 for simple rules. [All results](quality-checks.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| No test noticed a crew with the wrong skill | I broke the code in eight ways, and the tests caught six | A test for every crew rule | Test the tests |
+| The source check passed a step in a dangerous order | Cases with reversed steps | Clearer instructions. It still passed in one of two runs, so the rule is now shown too | A prompt lowers a risk and doesn't remove it |
+| "Crew 2" was not recognised as "crew-2" | Ten ways to ask for a change | Names match however they are written | Test where the model's words meet the code |
+| Good plans were rejected because the model wrote "waiting" as a crew | Reading one rejected plan in full | The meaning is accepted | Read a few failures before blaming the model |
+| The single agent lost its safety steps when its plan was corrected | Its result looked too weak | The steps are kept, and the comparison will be repeated | If your own design is winning, check the test |
+| The free daily limit ended the comparison early | The fifth storm failed | Results are saved after each storm, and the judge needs fewer calls | Plan for limits before a long run |
+
+## Phase 6: disruptions and the live view
+
+**Goal:** break the system in seven ways and measure what survives.
+
+**Decisions:** [stop calling a failing model](decisions/0010-stop-calling-a-failing-model.md), [keep the live page on one computer](decisions/0012-keep-the-live-page-on-one-computer.md).
+
+**Evidence:** most disruptions are survived. Losing alerts is not: with 10% of them, 39% of visible faults are found instead of 93%. [All results](disruptions.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| A model that never answers delayed a plan by 32 seconds | A small service that accepts calls and never replies | Calls pause after 5 failures, and the plan takes 5 seconds | A limit on each call doesn't limit the job |
+| The page could show old results as final | A new test failed on its first run | The page's two readings happen in the right order | Don't just rerun a test that fails on timing |
+| A held-back crew could never return | Using the page as a dispatcher | A "Use again" button | Tests check only what someone thought of |
+
+## Phase 7: attacks
+
+**Goal:** find out what still holds when the model obeys an attacker.
+
+**Decisions:** [assume the model obeys the attacker](decisions/0011-assume-the-model-obeys-the-attacker.md).
+
+**Evidence:** 3 of 8 attacks stopped before the fixes, 8 of 8 after. One of the eight is only made visible. [All results](security.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| Fake fallen wires seemed harmless, because the real one came first by name | I chose a home later in the alphabet | Homes with a silent meter come first | Ask why a security test passes |
+| An attacker's words could reach the dispatcher as our own question | Following customer text to every place it appears | A fixed sentence | Trace outside text from end to end |
+| The fix weakened the priority of hospitals | The crew rule tests from phase 5 | The rule compares all levels of urgency | Old tests protect new changes |
+
+## Phase 8: tracing and load
+
+**Goal:** find out what slows down first.
+
+**Decisions:** [find faults in the background](decisions/0004-find-faults-in-the-background.md), [trace times, never words](decisions/0013-trace-times-and-never-words.md).
+
+**Evidence:** meter checks slow the intake first, and the limit on model calls slows the agents. [All results](load-and-tracing.md).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| The first load test found no limit worth fixing | The simulated meters answered at once | Each meter takes 20 ms | If nothing breaks, ask what the test leaves out |
+| Replies took 1 ms while most fault lists were out of date | Measuring the age of the lists too | Several areas at a time, with remembered answers | Measure what the user needs |
+| Going from 16 to 50 areas together cut the delay only from 10 to 6 seconds | One more load test | Nothing yet. Meters in one area are still asked one by one, which may be the reason | More workers help only until something else is the limit |
+| A second recording in one program stayed empty | A table full of zeros | The recorder is set up once and reused | Zeros in a result need an explanation |
+
+## Still weak or unproven
+
+- No power engineer has reviewed the safety steps, and no other person's ratings have been published yet.
+- The same author wrote the test cases and the expected answers.
+- The comparison of four agents with one is not finished.
+- Attacks have not been tried on a real model.
+- The simulator's rates are partly assumptions, and the time for a meter to answer is made up.

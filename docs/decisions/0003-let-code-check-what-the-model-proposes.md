@@ -1,14 +1,32 @@
 # 3. Let code check what the model proposes
 
-**Decision:** AI may read, search, propose and write. Ordinary code finds faults, enforces crew rules and sends crews. A person approves in between.
+**Evidence:** Measured
 
-**Why:** the model is good at unclear language. It read 18 of 20 varied reports correctly, and word rules managed 10. It is not reliable at obeying. In a real run it was asked to hold a crew back, said that it had, and assigned the crew anyway. A rule that matters has to live in code.
+## Decision
 
-**Why LangGraph:** the work needs parallel steps, a loop back to the planner, a wait for a person that can last days, and a restart after a crash. LangGraph provides all four, with the state saved after each step.
+AI may read, search, propose and write. Ordinary code finds faults, enforces crew rules and sends crews. A person approves in between.
 
-**Cost:** every rule is written twice, once in the prompt so that the first plan is usually right, and once in code.
+## Why
 
-**Also considered**
+The model is good at unclear language and not reliable at obeying.
 
-- *One agent with all the tools:* simpler, and it may be good enough. It will be measured on the same cases.
-- *Fixed rules only:* they make a valid plan, and serve as the fallback. They can't read a message or explain a choice.
+## Evidence
+
+It read 27 of 30 varied reports fully right, and word rules managed 14. But when asked to hold a crew back, it wrote that the crew was held back and assigned it anyway. [Tests](../../tests/test_planning.py) now break each crew rule on purpose.
+
+## Cost
+
+Every rule is written twice, once in the prompt so that the first plan is usually right, and once in code.
+
+## Also considered
+
+- *Fixed rules only:* they make a valid plan and serve as the fallback. They can't read a message or explain a choice.
+- *Trust the model's plan:* ruled out by the held-back crew.
+
+## Learned
+
+A checker can be wrong too. Mine once rejected the dispatcher's own wish, because it didn't know who may break which rule.
+
+## Look again if
+
+A model can prove that it follows rules, not only say so.

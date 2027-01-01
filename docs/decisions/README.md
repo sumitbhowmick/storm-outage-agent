@@ -1,0 +1,22 @@
+# Design decisions
+
+Each record gives the decision, the reason, the evidence, the cost, what else was considered, and what it taught me. The [build journal](../journal.md) tells the same story in order of time.
+
+**How strong is the evidence?** *Measured* means that alternatives were compared with numbers. *Tested* means that tests show it works, without a comparison. Anything weaker says so.
+
+| # | Decision | Phase | Evidence |
+|---|---|---|---|
+| 1 | [Check meters instead of counting alerts](0001-check-meters-instead-of-counting-alerts.md) | Grid and faults | Measured |
+| 2 | [Draw the map with MapLibre alone](0002-draw-the-map-with-maplibre-alone.md) | Map | Measured |
+| 3 | [Let code check what the model proposes](0003-let-code-check-what-the-model-proposes.md) | Agents | Measured |
+| 4 | [Find faults in the background](0004-find-faults-in-the-background.md) | Load | Measured |
+| 5 | [Use a synthetic grid and check it with OpenDSS](0005-use-a-synthetic-grid-and-check-it-with-opendss.md) | Grid and faults | Measured |
+| 6 | [Run the work in LangGraph and save every step](0006-run-the-work-in-langgraph-and-save-every-step.md) | Agents | Tested |
+| 7 | [Use a small, fast model, and a stand-in for tests](0007-use-a-small-model-and-a-stand-in.md) | Agents | Partly measured |
+| 8 | [Search by words and by meaning](0008-search-by-words-and-by-meaning.md) | Agents | Measured, small gain |
+| 9 | [Check that each source fits, and show it](0009-check-that-each-source-fits-and-show-it.md) | Agents | Measured, risk remains |
+| 10 | [Stop calling a failing model](0010-stop-calling-a-failing-model.md) | Disruptions | Measured |
+| 11 | [Assume the model obeys the attacker](0011-assume-the-model-obeys-the-attacker.md) | Security | Tested |
+| 12 | [Keep the live page on one computer](0012-keep-the-live-page-on-one-computer.md) | Disruptions | Tested |
+| 13 | [Trace times, and never words](0013-trace-times-and-never-words.md) | Load | Tested |
+| 14 | [Four agents or one: still open](0014-compare-four-agents-with-one.md) | Quality | Not decided |

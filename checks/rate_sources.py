@@ -1,6 +1,6 @@
 """Rate the sources yourself, without seeing the expected answers. Then see how often you agree with them.
 
-Run: uv run checks/rate_sources.py   (24 questions, about 15 minutes; you can stop and continue later)
+Run: uv run checks/rate_sources.py   (28 questions, about 15 minutes; you can stop and continue later)
 """
 import json
 import random

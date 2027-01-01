@@ -1,6 +1,6 @@
 # 17. Ask raters one thing at a time
 
-**Evidence:** First round discarded
+**Evidence:** Tested with one person
 
 ## Decision
 
@@ -16,7 +16,7 @@ That question from the rater. The first ratings are not used or published. The s
 
 ## Cost
 
-The rater's time for 28 steps was lost. The second set is smaller, has the same author as the first, and the same rater has now seen how such answers were expected.
+The rater's time for 28 steps was lost. The second set is smaller, has the same author as the first, and the same rater has now seen how such answers were expected. In the second round the person agreed with the expected answers on 14 of 16 for the first question and 12 of 16 for the second. So the split shows where people differ: on how close the work has to be. See [the results](../quality-checks.md#does-a-person-agree).
 
 ## Also considered
 

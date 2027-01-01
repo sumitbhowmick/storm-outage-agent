@@ -29,6 +29,33 @@ A model can cite a real rule that is about the wrong equipment. A separate check
 
 One miss was dangerous. The step said to remove the ground end first, and the rule says the opposite. I told the checker to compare the order of actions and added four new cases about order. With 28 cases it then kept all 15 good sources in two runs, and caught 11 and 12 of the 13 bad ones. **The dangerous step still passed in one of the two runs.** So this check lowers the risk and does not remove it. A person who knows the work must still read the steps.
 
+### Does a person agree?
+
+One person, who didn't write the cases, rated 16 new steps. Two separate questions were asked about each. The same 16 went to the checker that the workflow uses, in one run.
+
+| Compared with the person | Agreement |
+|---|---|
+| Expected answers: does the rule say it? | 14 of 16 |
+| Expected answers: is it the same kind of work? | 12 of 16 |
+| Expected answers, both together | 12 of 16 |
+| Workflow's checker (Gemini 3.5 Flash-Lite), both together | 12 of 16 |
+
+**This is a small sample:** 16 cases, one person, one run of the model. Two people who guess would agree on about 8 of 16. The person had also seen the expected answers of the discarded first round, on other steps.
+
+The checker gave the expected answer in all 16 cases. That sounds better than it is, because the cases and the checker's instructions come from the same author and share one idea of what fits.
+
+All five disagreements have something to say for both sides:
+
+| Step, and the rule it cites | Person | Checker | Why they may differ |
+|---|---|---|---|
+| Workers must be trained for their own job. Rule: the same, for all employees | Doesn't fit | Fits | True and general, but hardly a step in an inspection |
+| Keep clear of the area under the opening. Rule: about manholes | Fits | Doesn't fit | The idea is sound anywhere. The rule is about work underground |
+| Keep someone with first-aid training nearby. Rule: about manholes | Fits | Doesn't fit | The same |
+| Keep the minimum distances for tree trimmers. Rule: about tree trimming | Fits | Doesn't fit | Distance from live wires matters near a fallen wire too. The job has no tree trimming |
+| Use a ladder and don't step on the cables. Rule: about manholes | Doesn't fit | Doesn't fit | Same decision. The person also said that the rule doesn't say it, perhaps because the step leaves out the manhole |
+
+The pattern: three of the five come from rules about other work that still sound sensible. How close must the work be? My question didn't say, and an expert would have to decide. Repeat the comparison with `uv run checks/compare_ratings.py`.
+
 ## Reading reports and dispatcher changes
 
 | Reader | Reports fully right | Dispatcher changes right |

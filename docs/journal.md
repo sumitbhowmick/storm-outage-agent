@@ -138,13 +138,14 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 |---|---|---|---|
 | A person rated 28 steps with a question that asked two things at once | They asked what it meant, after finishing | Two plain questions, an example and new steps. The first answers are not used | Try the question on a person before asking for 28 answers |
 | The expected answers were shown at the end, so the same steps couldn't be rated again | Planning the second round | They are never shown now | Keep a test blind, in case it must be repeated |
+| The AI checker gave my expected answer in 16 of 16 cases, and a person agreed with only 12 | Comparing it with a person, and not only with my own answers | Nothing yet. The question of how close the work must be needs an expert | Agreement with your own answers can mean that you share the same blind spot |
 | The live page deleted its records when it stopped | Adding the record of decisions | They are kept in one file | Decide how long data must live when you first store it |
 | A crew that returned to its first job would have caused an error | Reading the code while adding the record | The order is made active again, with a test | Test going back, not only forward |
 | My prediction was too careful: 1.5 seconds, and it took 0.77 | It was written down before the run | Nothing | A prediction can be wrong in both directions |
 
 ## Still weak or unproven
 
-- No power engineer has reviewed the safety steps, and no other person's ratings are usable yet.
+- No power engineer has reviewed the safety steps, and only one other person has rated sources, on 16 cases.
 - The Azure setup has never been deployed.
 - The same author wrote the test cases and the expected answers.
 - The comparison of four agents with one is not finished.

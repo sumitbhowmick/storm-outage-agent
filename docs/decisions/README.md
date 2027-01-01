@@ -22,5 +22,5 @@ Each record gives the decision, the reason, the evidence, the cost, what else wa
 | 14 | [Four agents or one: still open](0014-compare-four-agents-with-one.md) | Quality | Not decided |
 | 15 | [Keep a sealed record of decisions](0015-keep-a-sealed-record-of-decisions.md) | Security | Tested |
 | 16 | [Ask meters together](0016-ask-meters-together.md) | Load | Measured |
-| 17 | [Ask raters one thing at a time](0017-ask-raters-one-thing-at-a-time.md) | Quality | First round discarded |
+| 17 | [Ask raters one thing at a time](0017-ask-raters-one-thing-at-a-time.md) | Quality | Tested with one person |
 | 18 | [Run in Codespaces first, and Azure only as code](0018-run-in-codespaces-first-and-azure-only-as-code.md) | Running elsewhere | Tested, not deployed |

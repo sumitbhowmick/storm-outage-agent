@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storm Outage Response Agent</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.css">
+<style>
+  :root { --ink: #1c2430; --quiet: #5b6675; --powered: #2f9e6e; --dark: #20242c; --fault: #d9480f; }
+  html, body { height: 100%; margin: 0; font: 15px/1.45 system-ui, sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; }
+  #map { flex: 1; min-height: 0; }
+  header { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: baseline; }
+  h1 { font-size: 17px; margin: 0; }
+  header p { margin: 0; color: var(--quiet); }
+  footer { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+  button { font: inherit; padding: 6px 18px; border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 4px; min-width: 84px; cursor: pointer; }
+  input[type=range] { flex: 1 1 200px; accent-color: var(--ink); }
+  .count { font-variant-numeric: tabular-nums; }
+  .count b { font-size: 17px; }
+  ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; color: var(--quiet); }
+  i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Storm Outage Response Agent</h1>
+  <p>A simulated storm on a synthetic power grid. Not for real grid operations.</p>
+</header>
+<div id="map"></div>
+<footer>
+  <button id="play">Play</button>
+  <input id="time" type="range" min="0" value="0" step="1" aria-label="Time in the storm">
+  <span class="count"><b id="clock">0:00</b> into the storm</span>
+  <span class="count"><b id="out">0</b> homes dark</span>
+  <span class="count"><b id="alerts">0</b> alerts</span>
+  <span class="count"><b id="suspects">0</b> suspected faults</span>
+  <ul>
+    <li><i style="background:var(--powered)"></i>Has power</li>
+    <li><i style="background:var(--dark)"></i>Dark</li>
+    <li><i style="background:var(--fault)"></i>Suspected fault, confirmed</li>
+    <li><i style="border:2px solid var(--fault);box-sizing:border-box"></i>Suspected fault, unsure</li>
+  </ul>
+</footer>
+<script type="module">
+import * as maplibregl from "https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/+esm";
+
+const PLAY_SECONDS = 40;
+const copies = Number(new URLSearchParams(location.search).get("copies")) || 1; // speed test only: ?copies=51
+const storm = await (await fetch("storm.json")).json();
+const end = storm.steps.at(-1).second;
+const $ = (id) => document.getElementById(id);
+const points = (items) => ({ type: "FeatureCollection", features: items });
+const point = (coordinates, properties, id) => ({ type: "Feature", id, properties, geometry: { type: "Point", coordinates } });
+
+const lons = storm.homes.map((home) => home[0]), lats = storm.homes.map((home) => home[1]);
+const bounds = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", bounds, fitBoundsOptions: { padding: 40 } });
+map.addControl(new maplibregl.NavigationControl());
+await map.once("load");
+
+map.addSource("lines", { type: "geojson", attribution: "Grid: SMART-DS, CC BY 4.0", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: storm.lines } } });
+map.addLayer({ id: "lines", type: "line", source: "lines", paint: { "line-color": "#7b8794", "line-width": 1.2 } });
+
+const count = storm.homes.length;
+const homes = [];
+for (let copy = 0; copy < copies; copy++) {
+  const shift = [(copy % 8) * 0.012, Math.floor(copy / 8) * 0.012];
+  storm.homes.forEach(([lon, lat], i) => homes.push(point([lon + shift[0], lat + shift[1]], {}, copy * count + i)));
+}
+map.addSource("homes", { type: "geojson", data: points(homes) });
+map.addLayer({ id: "homes", type: "circle", source: "homes", paint: {
+  "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 15, 6],
+  "circle-color": ["case", ["boolean", ["feature-state", "dark"], false], "#20242c", "#2f9e6e"],
+} });
+map.addSource("suspects", { type: "geojson", data: points([]) });
+map.addLayer({ id: "suspects", type: "circle", source: "suspects", paint: {
+  "circle-radius": ["interpolate", ["linear"], ["get", "homes"], 1, 8, 1000, 22],
+  "circle-color": "#d9480f",
+  "circle-opacity": ["case", ["get", "confirmed"], 0.75, 0.08],
+  "circle-stroke-color": "#d9480f", "circle-stroke-width": 2,
+} });
+map.on("click", "suspects", ({ features: [hit] }) => {
+  const { homes, confirmed } = hit.properties;
+  new maplibregl.Popup().setLngLat(hit.geometry.coordinates)
+    .setText(`${homes} ${homes === 1 ? "home" : "homes"} behind this device. ${confirmed ? "Confirmed by meter checks." : "Not confirmed: too few meters to check."}`)
+    .addTo(map);
+});
+
+let shown = 0, lastStep = null;
+function show(second) {
+  const [from, to, dark] = second >= shown ? [shown, second, true] : [second, shown, false];
+  for (const [home, at] of storm.dark) {
+    if (at > from && at <= to) for (let copy = 0; copy < copies; copy++) map.setFeatureState({ source: "homes", id: copy * count + home }, { dark });
+  }
+  shown = second;
+  const step = storm.steps.findLast((item) => item.second <= second) ?? null;
+  if (step !== lastStep) {
+    lastStep = step;
+    map.getSource("suspects").setData(points((step?.suspects ?? []).map(({ at, ...rest }) => point(at, rest))));
+    $("suspects").textContent = step?.suspects.length ?? 0;
+    $("alerts").textContent = step?.alerts ?? 0;
+  }
+  $("out").textContent = copies * storm.dark.filter(([, at]) => at <= second).length;
+  $("clock").textContent = `${Math.floor(second / 60)}:${String(Math.floor(second % 60)).padStart(2, "0")}`;
+  $("time").value = second;
+}
+
+let playing = false, previous;
+function frame(now) {
+  if (!playing) return;
+  show(Math.min(end, shown + ((now - previous) / 1000) * (end / PLAY_SECONDS)));
+  previous = now;
+  if (shown >= end) setPlaying(false);
+  else requestAnimationFrame(frame);
+}
+function setPlaying(on) {
+  playing = on;
+  $("play").textContent = on ? "Pause" : "Play";
+  if (on) {
+    if (shown >= end) show(0);
+    previous = performance.now();
+    requestAnimationFrame(frame);
+  }
+}
+$("time").max = end;
+$("time").addEventListener("input", (event) => { setPlaying(false); show(Number(event.target.value)); });
+$("play").addEventListener("click", () => setPlaying(!playing));
+show(0);
+document.body.dataset.ready = "yes";
+window.stormMap = { map, show, end };
+</script>
+</body>
+</html>

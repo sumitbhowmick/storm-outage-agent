@@ -27,11 +27,9 @@ A single-agent version will run on the same test cases, and the comparison of qu
 
 ## Milestones
 
-Nothing is complete yet.
-
-- [ ] **Grid and simulator:** load one SMART-DS area and generate a storm with lost, late and false alerts
-- [ ] **Fault finder:** locate faults without AI, and publish the accuracy, including failures
-- [ ] **Live map:** play a storm on a map
+- [x] **Grid and simulator:** load one SMART-DS area and generate a storm with lost, late and false alerts
+- [x] **Fault finder:** locate faults without AI, and publish the accuracy, including failures
+- [x] **Live map:** play a storm on a map
 - [ ] **Agents:** go from first alert to an approved plan, with human approval
 - [ ] **Quality checks:** automatic tests and an AI judge checked against human ratings
 - [ ] **One agent or several:** the same test cases on both designs, with quality, speed and cost
@@ -54,7 +52,7 @@ Nothing is complete yet.
 
 ## Planned tools
 
-Python, LangGraph, MCP, Qdrant, PostgreSQL, Kafka-compatible event streaming, MapLibre, deck.gl, OpenTelemetry, k6, Docker, GitHub Actions. Cloud deployment code is planned with Terraform.
+Python, LangGraph, MCP, Qdrant, PostgreSQL, Kafka-compatible event streaming, MapLibre, OpenTelemetry, k6, Docker, GitHub Actions. Cloud deployment code is planned with Terraform.
 
 ## Data and credits
 

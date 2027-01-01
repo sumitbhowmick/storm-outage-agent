@@ -22,12 +22,17 @@ Judge each step on its own. Give the reason first, in one short sentence, then t
 
 def check_sources(model: Model, kind: str, steps: list[dict], passages: dict[str, str]) -> list[bool] | None:
     """Return one decision per step, or None if the check could not be made."""
+    return check_many(model, [step | {"kind": kind} for step in steps], passages)
+
+
+def check_many(model: Model, steps: list[dict], passages: dict[str, str]) -> list[bool] | None:
+    """The same for steps from different kinds of job, in one call."""
     listed = "\n\n".join(
-        f"{i}. Step: {step['text']}\n   Source {step['citation']}: {' '.join(passages[step['citation']].split())}"
+        f"{i}. Job: {JOBS[step['kind']]}\n   Step: {step['text']}\n   Source {step['citation']}: {' '.join(passages[step['citation']].split())}"
         for i, step in enumerate(steps, 1)
     )
     try:
-        checks = model.ask(CHECKER, f"Job: {JOBS[kind]}\n\n{listed}", SourceChecks).checks
+        checks = model.ask(CHECKER, listed, SourceChecks).checks
     except ModelUnavailable:
         return None
     decisions = {check.number: check.fits for check in checks}

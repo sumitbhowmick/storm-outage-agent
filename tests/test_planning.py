@@ -35,6 +35,12 @@ def test_each_broken_rule_is_reported(bad, unavailable, problem):
     assert any(problem in text for text in problems_in(bad, [BIG, HOSPITAL], CREWS, unavailable))
 
 
+def test_waiting_written_as_a_crew_is_understood():
+    written = plan(["hospital"], big="crew-1", hospital="waiting")
+    assert written == plan(["hospital"], big="crew-1")
+    assert plan(big="crew-1", hospital="none").waiting == ["hospital"]
+
+
 def test_a_dispatcher_can_change_the_order_but_not_the_skills():
     assert problems_in(plan(["hospital"], big="crew-1"), [BIG, HOSPITAL], CREWS, set(), by_request=True) == []
     assert problems_in(plan(["hospital"], big="crew-3"), [BIG, HOSPITAL], CREWS, set(), by_request=True)

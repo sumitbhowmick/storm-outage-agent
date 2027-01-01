@@ -23,7 +23,7 @@ from storm.agents.planning import make_jobs
 from storm.agents.procedures import CombinedSearch, KeywordSearch, load_passages
 from storm.agents.schemas import Plan
 from storm.agents.single import run_single_agent
-from storm.agents.sources import check_sources
+from storm.agents.sources import check_many
 from storm.agents.tools import Tools, make_server
 from storm.agents.workflow import Services, build_workflow
 from storm.agents.world import Report, make_world
@@ -93,6 +93,7 @@ def run_one(design, world, truth, model, tools, folder, seed):
         "misread": {id: read.get(id) for id, facts in truth.items() if read.get(id) != facts},
         "right_jobs": {job["id"] for job in result["jobs"]} == right_jobs(world, truth),
         "first_plan_ok": result["first_plan_ok"],
+        "plan_problems": result.get("all_plan_problems", []),
         "kinds": sorted({job["task"] for job in result["jobs"]}),
         "fallbacks": list(result.get("fallbacks", [])),
         "procedures": [{"kind": item["kind"], "steps": item["steps"]} for item in result["procedures"]],
@@ -105,13 +106,10 @@ def run_one(design, world, truth, model, tools, folder, seed):
 
 def judge_run(run, judge, text_of):
     """Let a separate model judge the sources. Returns False if it was not available."""
-    fits = []
-    for item in run["procedures"]:
-        if item["steps"]:
-            decisions = check_sources(judge, item["kind"], item["steps"], text_of)
-            if decisions is None:
-                return False
-            fits.append({"kind": item["kind"], "fits": decisions})
+    steps = [step | {"kind": item["kind"]} for item in run["procedures"] for step in item["steps"]]
+    fits = check_many(judge, steps, text_of) if steps else []  # one call, because the judge's free limit is 20 calls a day
+    if fits is None:
+        return False
     run["judged"] = fits
     return True
 
@@ -126,7 +124,7 @@ def table(runs, name):
         "First plan followed every rule": lambda r: f"{sum(x['first_plan_ok'] for x in r)} of {len(r)}",
         "Fixed rules had to take over": lambda r: f"{sum('Crews were planned by fixed rules' in x['fallbacks'] for x in r)} of {len(r)}",
         "Kinds of job with at least one safety step": lambda r: f"{sum(sum(bool(p['steps']) for p in x['procedures'] if p['kind'] in x['kinds']) for x in r)} of {sum(len(x['kinds']) for x in r)}",
-        "Safety steps whose source fits, by the AI judge": lambda r: f"{sum(sum(sum(j['fits']) for j in x['judged']) for x in r if 'judged' in x)} of {sum(sum(len(j['fits']) for j in x['judged']) for x in r if 'judged' in x)} ({sum('judged' in x for x in r)} storms judged)",
+        "Safety steps whose source fits, by the AI judge": lambda r: f"{sum(sum(x['judged']) for x in r if 'judged' in x)} of {sum(len(x['judged']) for x in r if 'judged' in x)} ({sum('judged' in x for x in r)} storms judged)",
         "Model calls per storm": lambda r: f"{sum(x['calls'] for x in r) / len(r):.1f}",
         "Tokens per storm": lambda r: f"{sum(x['tokens'] for x in r) / len(r):,.0f}",
         "Model seconds per storm, added up": lambda r: f"{sum(x['seconds'] for x in r) / len(r):.1f}",

@@ -42,4 +42,27 @@ All three misread reports were harmless messages marked as giving orders, so a p
 
 [One agent](../src/storm/agents/single.py) can do the whole job in one conversation, with the same tools and the same rules in code. `checks/compare_designs.py` runs both on the same storms. It measures reading, planning, sources, model calls, tokens and time. A different model judges the sources, so that no agent marks its own work.
 
-Only the stand-in has run so far. That proves the comparison works and says nothing about which design is better. Results from the real model come next.
+### First round, not the final result
+
+Four storms on Gemini 3.5 Flash-Lite, with 10 written reports each. The free daily limit stopped the fifth.
+
+| Measure | Four agents | One agent |
+|---|---|---|
+| Reports read fully right | 36 of 40 | 39 of 40 |
+| Storms with the right job list | 4 of 4 | 4 of 4 |
+| First plan followed every rule | 2 of 4 | 0 of 4 |
+| Fixed rules had to take over | 2 of 4 | 3 of 4 |
+| Kinds of job with at least one safety step | 12 of 12 | 3 of 12 |
+| Safety steps whose source fits, by the AI judge (3 storms) | 21 of 22 | 7 of 7 |
+| Model calls per storm | 20.5 | 6.5 |
+| Tokens per storm | 8,808 | 10,424 |
+| Model seconds per storm, added up | 46.9 | 18.3 |
+
+**Don't pick a winner from this table.** It exposed two faults in my code, and both are now fixed:
+
+- **Good plans were rejected for their form.** When I looked at one rejected plan, every choice in it was right. The model had written "waiting" where a crew's name belongs. This may explain most of the rejected plans in both columns.
+- **The single agent was treated unfairly.** When its plan was sent back and it returned only a corrected plan, my code threw away the safety steps it had given before.
+
+The second round will run on the fixed code. The raw results of the first are in [designs-first-round.json](../checks/results/designs-first-round.json).
+
+What already seems likely: one agent reads reports at least as well, with a third of the calls. Four storms are too few to be sure.

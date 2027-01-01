@@ -1,7 +1,7 @@
 """What each agent must return. Anything that doesn't fit is rejected."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ReportFacts(BaseModel):
@@ -44,6 +44,14 @@ class Assignment(BaseModel):
 class Plan(BaseModel):
     assignments: list[Assignment]
     waiting: list[str] = Field(description="Jobs that no suitable crew can take now")
+
+    @model_validator(mode="after")
+    def move_waiting_jobs(self):
+        """Models like to write "waiting" where a crew's name belongs. The meaning is clear, so accept it."""
+        jobs = [a.job for a in self.assignments if a.crew.strip().lower() in ("", "none", "waiting")]
+        self.assignments = [a for a in self.assignments if a.job not in jobs]
+        self.waiting += [job for job in jobs if job not in self.waiting]
+        return self
 
 
 class NumberedFacts(ReportFacts):

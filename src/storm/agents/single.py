@@ -34,6 +34,7 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
     talk = ["REPORTS", *(f'<message id="{r.id}">\n{r.text[:2000]}\n</message>' for r in written.values())]
     jobs, passages, plan, steps, fallbacks = None, {}, None, [], []
     plan_problems = None
+    all_problems = []
     attempts = 0
 
     def find_faults():
@@ -58,12 +59,13 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
                 talk.append("SEARCH RESULTS\n" + "\n".join(f"[{c}] {' '.join(t.split())}" for c, t in found.items()))
             elif turn.action == "finish" and jobs is not None and turn.plan:
                 attempts += 1
-                steps = [
+                steps = [  # when it only fixes the plan, keep the steps it gave before
                     {"kind": item.task, "steps": [{"text": s.text, "citation": s.citation.strip("[] ")} for s in item.steps]}
                     for item in turn.steps
                     if item.task in JOBS
-                ]
+                ] or steps
                 problems = problems_in(turn.plan, jobs, world.crews, set())
+                all_problems.append(problems)
                 plan_problems = problems if plan_problems is None else plan_problems
                 if not problems:
                     plan = turn.plan
@@ -93,5 +95,6 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
         "procedures": steps,
         "plan": plan.model_dump(),
         "first_plan_ok": plan_problems == [],
+        "all_plan_problems": all_problems,
         "fallbacks": fallbacks,
     }

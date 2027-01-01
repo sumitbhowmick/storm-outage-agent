@@ -32,6 +32,7 @@ def search():
 def test_the_case_files_are_sound():
     citations = {p.citation for p in load_passages()}
     sources = json.loads((ROOT / "tests/cases/sources.json").read_text(encoding="utf-8"))
+    sources += json.loads((ROOT / "tests/cases/sources-round-2.json").read_text(encoding="utf-8"))
     assert all(case["citation"] in citations and case["job"] in JOBS for case in sources)
     for question in QUESTIONS:
         assert all(any(c.startswith(accept) for c in citations) for accept in question["accept"]), question

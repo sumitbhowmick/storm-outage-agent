@@ -3,14 +3,15 @@
 Run: uv run python -m storm.agents.live             (needs GEMINI_API_KEY in .env)
      uv run python -m storm.agents.live --stand-in  (no key, simple rules instead of AI)
 Then open http://localhost:8000. Only this computer can reach it.
+
+There is no sign-in. Use --host 0.0.0.0 only behind something that decides who may connect, and name the address in STORM_ALLOWED_HOSTS.
 """
 import argparse
 import logging
 import os
 import sys
-import tempfile
 import threading
-from pathlib import Path
+from datetime import datetime
 
 import uvicorn
 from dotenv import load_dotenv
@@ -31,7 +32,6 @@ from storm.agents.workflow import Services, build_workflow
 from storm.agents.world import World, make_world
 from storm.replay import record
 
-CONFIG = {"configurable": {"thread_id": "live"}}
 STEPS = (  # node, what a person calls it, who does it
     ("triage", "Sort the reports", "code"),
     ("read_report", "Read written reports", "AI"),
@@ -47,7 +47,9 @@ STEPS = (  # node, what a person calls it, who does it
 class LiveStorm:
     """Runs the workflow in the background and keeps what the page needs to show."""
 
-    def __init__(self, services: Services):
+    def __init__(self, services: Services, name: str = "live"):
+        self.name = name
+        self.config = {"configurable": {"thread_id": name}}
         self.services = services
         self.world: World = services.world
         self.workflow = build_workflow(services, InMemorySaver())
@@ -68,7 +70,7 @@ class LiveStorm:
     def _run(self, command):
         self.problem = ""
         try:
-            for event in self.workflow.stream(command, CONFIG, stream_mode="tasks"):
+            for event in self.workflow.stream(command, self.config, stream_mode="tasks"):
                 if event["name"] not in self.counts:
                     continue
                 count = self.counts[event["name"]]
@@ -88,15 +90,15 @@ class LiveStorm:
             self.busy = False
 
     def waiting(self) -> bool:
-        return not self.busy and bool(self.workflow.get_state(CONFIG).interrupts)
+        return not self.busy and bool(self.workflow.get_state(self.config).interrupts)
 
     def view(self) -> dict:
         busy = self.busy  # read this first, or a step that finishes meanwhile would be missed
-        saved = self.workflow.get_state(CONFIG)
+        saved = self.workflow.get_state(self.config)
         state, waiting = saved.values, not busy and bool(saved.interrupts)
         plan = state.get("plan") or {"assignments": [], "waiting": []}
         planned = {a["job"]: a for a in plan["assignments"]}
-        sent = self.services.log.active("live")
+        sent = self.services.log.active(self.name)
         rules = {item["kind"] for item in state.get("procedures", [])}
         jobs = []
         for job in state.get("jobs", []):
@@ -129,6 +131,14 @@ class LiveStorm:
         }
 
 
+def allowed_hosts() -> list[str]:
+    """The addresses this page answers to. Any other name could be a website that points its own address at this computer."""
+    hosts = ["localhost", "127.0.0.1", *filter(None, os.environ.get("STORM_ALLOWED_HOSTS", "").split(","))]
+    if name := os.environ.get("CODESPACE_NAME"):  # GitHub asks for a sign-in before it forwards a private port
+        hosts.append(f"{name}-8000.{os.environ.get('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'app.github.dev')}")
+    return hosts
+
+
 def make_app(live: LiveStorm) -> Starlette:
     async def state(_):
         return JSONResponse(live.view())
@@ -148,8 +158,9 @@ def make_app(live: LiveStorm) -> Starlette:
             return JSONResponse({"error": "Send a JSON object"}, 400)
         action, text = body.get("action"), str(body.get("text", ""))[:500].strip()
         if action == "crew lost":
-            if text not in live.services.log.active("live").values() or live.waiting():
+            if text not in live.services.log.active(live.name).values() or live.waiting():
                 return JSONResponse({"error": "That crew is not out on a job"}, 409)
+            live.services.log.record(live.name, "dispatcher", "crew lost", {"crew": text})
             command = {"unavailable": sorted({*live.view()["not_used"], text}), "plan_attempts": 0, "note": ""}
         elif action == "crew back":
             if text not in live.view()["not_used"] or not live.waiting():
@@ -170,7 +181,7 @@ def make_app(live: LiveStorm) -> Starlette:
         Route("/decide", decide, methods=["POST"]),
         Mount("/", StaticFiles(directory=ROOT / "web", html=True)),
     ]
-    return Starlette(routes=routes, middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])])
+    return Starlette(routes=routes, middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())])
 
 
 def main():
@@ -179,6 +190,7 @@ def main():
     parser.add_argument("--stand-in", action="store_true", help="use simple rules instead of an AI model")
     parser.add_argument("--faults", type=int, default=5)
     parser.add_argument("--seed", type=int, default=2)
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     options = parser.parse_args()
     load_dotenv(ROOT / ".env")
@@ -186,13 +198,12 @@ def main():
     if not options.stand_in and not key:
         sys.exit("Put GEMINI_API_KEY in .env, or add --stand-in to run without a model.")
     world = make_world(options.faults, options.seed)
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        tools = Tools(make_server(world, CombinedSearch(load_passages())))
-        model = StandIn() if options.stand_in else Gemini(key)
-        live = LiveStorm(Services(world, model, tools, DispatchLog(Path(folder) / "sent.sqlite")))
-        live.go({"storm": "live"})
-        print(f"Open http://localhost:{options.port}   (Ctrl+C to stop)")
-        uvicorn.run(make_app(live), host="127.0.0.1", port=options.port, log_level="error")
+    tools = Tools(make_server(world, CombinedSearch(load_passages())))
+    model = StandIn() if options.stand_in else Gemini(key)
+    live = LiveStorm(Services(world, model, tools, DispatchLog(ROOT / "sent.sqlite")), f"live-{datetime.now():%Y%m%d-%H%M%S}")
+    live.go({"storm": live.name})
+    print(f"Open http://localhost:{options.port}   (Ctrl+C to stop)")
+    uvicorn.run(make_app(live), host=options.host, port=options.port, log_level="error")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,13 @@
+import json
+import sqlite3
 import time
 
 import pytest
 from starlette.testclient import TestClient
 
+from storm.agents.audit import problems_in_record
 from storm.agents.dispatch import DispatchLog
-from storm.agents.live import LiveStorm, make_app
+from storm.agents.live import LiveStorm, allowed_hosts, make_app
 from storm.agents.model import StandIn
 from storm.agents.procedures import KeywordSearch, load_passages
 from storm.agents.tools import Tools, make_server
@@ -79,3 +82,29 @@ def test_a_change_keeps_a_crew_back(page):
 def test_a_wrong_request_changes_nothing(page, sent, status):
     assert page.post("/decide", **sent).status_code == status
     assert page.get("/state").json()["sent"] == []
+
+
+def test_every_decision_in_the_browser_is_recorded(page, tmp_path):
+    page.post("/decide", json={"action": "change", "text": "Keep crew-1 back"})
+    settle(page)
+    page.post("/decide", json={"action": "approve"})
+    sent = settle(page)["sent"]
+    page.post("/decide", json={"action": "crew lost", "text": sent[0]})
+    settle(page)
+    db = sqlite3.connect(tmp_path / "sent.sqlite")
+    entries = db.execute("select * from audit order by id").fetchall()
+    db.close()
+    actions = [entry[4] for entry in entries]
+    assert actions == ["change asked", "plan approved", *["crew sent"] * len(sent), "crew lost"]
+    assert json.loads(entries[0][5])["note"] == "Keep crew-1 back" and json.loads(entries[1][5])["steps"]
+    assert problems_in_record(entries) == []
+
+
+def test_only_named_addresses_are_answered(monkeypatch):
+    monkeypatch.delenv("CODESPACE_NAME", raising=False)
+    monkeypatch.delenv("STORM_ALLOWED_HOSTS", raising=False)
+    assert allowed_hosts() == ["localhost", "127.0.0.1"]
+    monkeypatch.setenv("CODESPACE_NAME", "blue-river")
+    monkeypatch.setenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+    monkeypatch.setenv("STORM_ALLOWED_HOSTS", "storm.example")
+    assert allowed_hosts()[2:] == ["storm.example", "blue-river-8000.app.github.dev"]

@@ -32,13 +32,15 @@ class Intake:
     """Look for faults inside each request, or note the alert and let workers look for faults.
 
     `check_seconds` is how long one meter takes to answer. `remember` keeps answers, so that a meter isn't asked again at once.
+    `together` is the most meters to ask at the same moment, over all areas.
     """
 
-    def __init__(self, network: Network, storms: list[Storm], in_request=False, check_seconds=0.0, remember=True, workers=16):
+    def __init__(self, network: Network, storms: list[Storm], in_request=False, check_seconds=0.0, remember=True, workers=16, together=200):
         self.network, self.storms, self.in_request = network, storms, in_request
         self.check_seconds, self.remember, self.workers = check_seconds, remember, workers
         self.answers: dict[tuple[int, str], tuple[float, bool]] = {}
         self.asked = 0
+        self.askers = ThreadPoolExecutor(together) if together > 1 else None
         self.alerts: dict[int, dict[str, None]] = defaultdict(dict)  # area -> homes, in order of arrival
         self.faults: dict[int, list[Suspect]] = {}
         self.changed: dict[int, float] = {}  # area -> when its oldest unhandled alert arrived
@@ -62,6 +64,9 @@ class Intake:
         with self.lock:
             since = self.changed.pop(area, None)
             homes = list(self.alerts[area])
+        if self.askers and self.remember:
+            # The finder asks every home with an alert anyway, one by one. Asking them together adds no extra checks.
+            list(self.askers.map(lambda home: self.check(area, home), homes))
         faults = find_by_checking(self.network, homes, lambda home: self.check(area, home))
         with self.lock:
             self.faults[area] = faults
@@ -75,7 +80,8 @@ class Intake:
                 time.sleep(self.check_seconds)
             answer = self.storms[area].ping(home)
             self.answers[area, home] = (time.perf_counter(), answer)
-            self.asked += 1
+            with self.lock:
+                self.asked += 1
         return answer
 
     def work(self):
@@ -148,6 +154,7 @@ def main():
     parser.add_argument("--check-ms", type=int, default=0, help="how long one meter takes to answer")
     parser.add_argument("--forget", action="store_true", help="ask every meter again each time, for comparison")
     parser.add_argument("--workers", type=int, default=16, help="areas to look at together")
+    parser.add_argument("--together", type=int, default=200, help="most meters to ask at the same moment")
     options = parser.parse_args()
     intake = make_intake(
         options.areas,
@@ -155,6 +162,7 @@ def main():
         check_seconds=options.check_ms / 1000,
         remember=not options.forget,
         workers=options.workers,
+        together=options.together,
     )
     uvicorn.run(make_app(intake), host="127.0.0.1", port=options.port, log_level="error", access_log=False)
 

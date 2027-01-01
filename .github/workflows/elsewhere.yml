@@ -1,0 +1,58 @@
+name: runs elsewhere
+on:
+  push:
+    paths: [Dockerfile, .dockerignore, .devcontainer/**, infra/**, uv.lock, get_data.py, src/storm/agents/live.py, .github/workflows/elsewhere.yml]
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build -t storm .
+      - run: docker run -d --name storm --memory 2g --cpus 1 --network none storm
+      - name: The page answers without any network, and refuses an unknown address
+        run: |
+          cat > probe.py <<'P'
+          import json, sys, time, urllib.request, urllib.error
+          for _ in range(90):
+              try:
+                  state = json.load(urllib.request.urlopen("http://localhost:8000/state"))
+                  if state["waiting"]: break
+              except OSError: pass
+              time.sleep(1)
+          else: sys.exit("The plan never came")
+          print("A plan is waiting with", len(state["jobs"]), "jobs")
+          try:
+              urllib.request.urlopen(urllib.request.Request("http://localhost:8000/state", headers={"Host": "evil.example"}))
+              sys.exit("An unknown address was answered")
+          except urllib.error.HTTPError as error: print("Unknown address:", error.code)
+          P
+          docker exec -i storm python - < probe.py
+          docker stats --no-stream storm
+          docker image ls storm
+      - if: failure()
+        run: docker logs storm
+  codespace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
+      - run: npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . bash -lc "uv run pytest -q tests/test_live.py tests/test_workflow.py"
+  azure-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive -diff
+      - run: terraform init -backend=false
+      - run: terraform validate
+      - run: terraform test

@@ -44,3 +44,15 @@ def test_a_meter_is_not_asked_twice_in_a_minute(network, grid):
     asked = intake.asked
     intake.update(0)
     assert intake.asked == asked > 0
+
+
+def test_asking_meters_together_adds_no_checks(network, grid):
+    storm = make_storm(grid, network, 5, 1)
+    homes = [alert.home for alert in storm.alerts]
+    asked = []
+    for together in (1, 50):
+        intake = Intake(network, [storm], together=together)
+        intake.receive(0, homes)
+        intake.update(0)
+        asked.append((intake.asked, intake.faults[0]))
+    assert asked[0] == asked[1]

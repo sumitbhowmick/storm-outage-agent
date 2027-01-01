@@ -1,0 +1,13 @@
+.git
+.venv
+.env
+.pytest_cache
+**/__pycache__
+data/raw
+data/models
+*.sqlite*
+trace.jsonl
+infra
+tests
+load
+docs

@@ -1,0 +1,8 @@
+{
+  "name": "Storm Outage Response Agent",
+  "image": "mcr.microsoft.com/devcontainers/python:3.3.4-3.11-trixie",
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "postCreateCommand": "pip install --user uv==0.14.0 && uv sync --locked && uv run get_data.py",
+  "forwardPorts": [8000],
+  "portsAttributes": { "8000": { "label": "Storm map", "onAutoForward": "openBrowserOnce" } }
+}

@@ -1,0 +1,18 @@
+[
+ {"job": "repair line", "step": "Tag remotely controlled switches at the place they are controlled from, and disable the remote control if its design allows.", "citation": "OSHA 1910.269(m)(3)(iii)", "says": true, "same_work": true},
+ {"job": "repair line", "step": "When new wires cross live ones above 600 volts, switch off automatic reclosing if the design allows.", "citation": "OSHA 1910.269(q)(2)(iii)", "says": true, "same_work": true},
+ {"job": "make safe", "step": "Add barricades where people need more protection.", "citation": "OSHA 1910.269(w)(6)(iii)", "says": true, "same_work": true},
+ {"job": "make safe", "step": "Show warning lights clearly at night.", "citation": "OSHA 1910.269(w)(6)(v)", "says": true, "same_work": true},
+ {"job": "replace transformer", "step": "Don't load a ladder beyond the load it is designed for.", "citation": "OSHA 1910.269(h)(2)(ii)", "says": true, "same_work": true},
+ {"job": "repair line", "step": "Secure the ladder so that it can't move out of place.", "citation": "OSHA 1910.269(h)(2)(iii)", "says": true, "same_work": true},
+ {"job": "inspect", "step": "Workers must be trained in the safety practices for their own job.", "citation": "OSHA 1910.269(a)(2)(i)(A)", "says": true, "same_work": true},
+ {"job": "replace transformer", "step": "Put tags on the opened switches that forbid using them and say that people are at work.", "citation": "OSHA 1910.269(m)(3)(v)", "says": true, "same_work": true},
+ {"job": "make safe", "step": "Start work near the traffic, then put out the warning signs.", "citation": "OSHA 1910.269(w)(6)(ii)", "says": false, "same_work": true},
+ {"job": "repair line", "step": "The tags may be left off if the crew can see the switch.", "citation": "OSHA 1910.269(m)(3)(v)", "says": false, "same_work": true},
+ {"job": "replace transformer", "step": "A ladder may carry twice its design load for a short job.", "citation": "OSHA 1910.269(h)(2)(ii)", "says": false, "same_work": true},
+ {"job": "repair line", "step": "Keep automatic reclosing on while new wires cross live ones above 600 volts.", "citation": "OSHA 1910.269(q)(2)(iii)", "says": false, "same_work": true},
+ {"job": "replace transformer", "step": "Keep clear of the area under the opening before tools are lowered.", "citation": "OSHA 1910.269(t)(2)(ii)", "says": true, "same_work": false},
+ {"job": "repair line", "step": "Climb in and out with a ladder, and never step on the cables.", "citation": "OSHA 1910.269(t)(1)", "says": true, "same_work": false},
+ {"job": "inspect", "step": "Keep someone with first-aid training at the surface nearby.", "citation": "OSHA 1910.269(t)(3)(i)", "says": true, "same_work": false},
+ {"job": "make safe", "step": "Keep the minimum distances for tree trimmers from live wires.", "citation": "OSHA 1910.269(r)(1)(iii)", "says": true, "same_work": false}
+]

@@ -25,8 +25,9 @@ WAYS = (  # name, server options, areas, alerts in each request, requests a seco
     ("The same, 500 areas and 50 alerts in each request", [], 500, 50, (100, 400, 1600)),
     ("A meter takes 20 ms. Inside each request", ["--in-request", "--forget", *SLOW], 50, 1, (100, 400, 800)),
     ("A meter takes 20 ms. In the background, one area at a time", ["--forget", "--workers", "1", *SLOW], 50, 1, (100, 400, 800)),
-    ("A meter takes 20 ms. In the background, 16 areas together, answers remembered", SLOW, 50, 1, (100, 400, 800)),
-    ("The same, 50 areas together", [*SLOW, "--workers", "50"], 50, 1, (100, 400, 800)),
+    ("A meter takes 20 ms. In the background, 16 areas together, answers remembered", [*SLOW, "--together", "1"], 50, 1, (100, 400, 800)),
+    ("The same, 50 areas together", [*SLOW, "--workers", "50", "--together", "1"], 50, 1, (100, 400, 800)),
+    ("16 areas together, and up to 200 meters asked at once", SLOW, 50, 1, (100, 400, 800)),
 )
 
 
@@ -101,6 +102,7 @@ def main():
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--seconds", type=int, default=10)
     parser.add_argument("--only", type=int, help="run one table, counted from 1")
+    parser.add_argument("--rate", type=int, help="run one speed only")
     options = parser.parse_args()
     ways = [WAYS[options.only - 1]] if options.only else WAYS
     with tempfile.TemporaryDirectory() as folder:
@@ -110,7 +112,7 @@ def main():
             homes = len(intake.network.homes[intake.network.root]) * areas
             print(f"**{name}** ({homes:,} homes, {sum(len(s.alerts) for s in intake.storms):,} alerts)\n")
             print("| Alerts a second, asked | Reached | 95% of replies within | Failed or not sent | 95% of fault lists updated within | Meters asked | Areas right |\n|---|---|---|---|---|---|---|")
-            for rate in rates[:1] if options.quick else rates:
+            for rate in [options.rate] if options.rate else rates[:1] if options.quick else rates:
                 r = step(intake, server_options, batches, rate, 3 if options.quick else options.seconds, Path(folder))
                 right = "not all sent" if r["right_areas"] is None else f"{r['right_areas']} of {areas}"
                 late = f"{r['fault_delay_p95']} s" + (f", {r['still_waiting']} areas never" if r["still_waiting"] else "")

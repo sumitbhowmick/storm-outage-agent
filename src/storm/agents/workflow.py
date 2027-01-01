@@ -185,12 +185,21 @@ def build_workflow(services: Services, checkpointer):
             edited = Plan.model_validate(decision["plan"])
             problems = problems_in(edited, _jobs(state), world.crews, set(state.get("unavailable", [])), by_request=True)
             if problems:
+                keep_record(state, decision, "edited plan refused", edited.model_dump(), problems=problems)
                 raise ValueError("The edited plan breaks a rule: " + "; ".join(problems))
+            keep_record(state, decision, "plan edited and approved", edited.model_dump())
             return {"decision": decision, "plan": edited.model_dump(), "note": ""}
         gone = set(state.get("unavailable", [])) | set(decision.get("unavailable", []))
         gone -= set(decision.get("available", []))  # a crew that was held back or lost can come back
         note = decision.get("note", "") if decision["action"] == "change" else ""
+        action = {"approve": "plan approved", "change": "change asked", "stop": "plan stopped"}[decision["action"]]
+        keep_record(state, decision, action, state["plan"], note=note, not_used=sorted(gone))
         return {"decision": decision, "unavailable": sorted(gone), "note": note, "plan_attempts": 0, "plan_problems": []}
+
+    def keep_record(state: State, decision: dict, action: str, plan: dict, **more):
+        """Keep what the person decided together with what they saw."""
+        steps = [{"kind": p["kind"], "step": s["text"], "citation": s["citation"]} for p in state["procedures"] for s in p["steps"]]
+        services.log.record(state["storm"], decision["by"], action, {"plan": plan, "steps": steps, "warnings": state.get("fallbacks", []), **more})
 
     def read_change(state: State):
         """Turn "keep crew-2 back" into a rule that code enforces. The planner alone can't be trusted to obey it."""
@@ -205,12 +214,12 @@ def build_workflow(services: Services, checkpointer):
 
     def send_crews(state: State):
         for crew in state.get("unavailable", []):
-            services.log.release(state["storm"], crew)
+            services.log.release(state["storm"], crew, state["decision"]["by"])
         already = services.log.active(state["storm"])
         wanted = {a["job"]: a["crew"] for a in state["plan"]["assignments"]}
         for job, crew in already.items():
             if wanted.get(job) != crew:
-                services.log.release(state["storm"], crew)
+                services.log.release(state["storm"], crew, state["decision"]["by"])
         for job, crew in wanted.items():
             services.log.send(state["storm"], job, crew, state["decision"]["by"])
         return {}

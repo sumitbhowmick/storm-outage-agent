@@ -9,41 +9,28 @@ How the system is built, why, and what would have to change before a utility cou
 ## The parts
 
 ```mermaid
-flowchart LR
-    subgraph outside [Outside, simulated]
-        M[Smart meters]
-        C[Customers]
-        R[Crews]
-    end
-    subgraph code [Ordinary code]
-        F[Fault finder]
-        P[Plan check]
-        S[Send crews]
-        K[Repair check]
-    end
-    subgraph ai [AI agents, replaced by simple rules when they fail]
-        A1[Report reader]
-        A2[Procedure finder]
-        A3[Crew planner]
-        A4[Update writer]
-    end
-    D[/Dispatcher/]
-    L[(Sealed record)]
-    T[(Trace)]
-    M --> F
-    C --> A1 --> F
-    F --> A2 --> A3 --> P --> D --> S --> R
-    S --> A4
-    R --> K
-    K <--> M
-    K <--> C
+flowchart TD
+    M[Meters] --> F
+    C[Customer messages] --> A1([Report reader])
+    A1 --> F[Fault finder]
+    F --> A2([Procedure finder])
+    A2 --> A3([Crew planner])
+    A3 --> P[Plan check]
+    P --> D[/Dispatcher approves/]
+    D --> S[Send crews]
+    S --> A4([Update writer])
+    S --> K[Repair check]
+    K -- power is back --> J[Job closed]
     K -- still dark --> A3
-    D --> L
-    S --> L
-    K --> L
-    ai -.-> T
-    code -.-> T
+    classDef ai fill:#e4deff,stroke:#6b5bb5,color:#1c2430
+    classDef person fill:#f9dca4,stroke:#a8741a,color:#1c2430
+    classDef code fill:#e8ebef,stroke:#5b6675,color:#1c2430
+    class A1,A2,A3,A4 ai
+    class D person
+    class M,C,F,P,S,K,J code
 ```
+
+Rounded and purple is AI, and simple rules take over when it fails. Grey is ordinary code or outside the system. Yellow is a person. The repair check asks the meters, and then the customers behind silent ones. Every decision goes into a sealed record, and every step into the trace.
 
 | Part | Does | Built with | Why this way |
 |---|---|---|---|

@@ -99,7 +99,7 @@ function status(runs) {
     if (i < 0 || !fell(runs, i, name)) return [];
     const now = runs[i].scores[name], old = before(runs, i, name);
     const fresh = old.wrong?.length ? (now.wrong ?? []).filter((item) => !old.wrong.includes(item)) : [];
-    return [make("li", {}, `${NAMES[name]}: ${old.right} before, now ${now.right} of ${now.of}.${fresh.length ? ` Newly wrong: ${fresh.join("; ")}` : ""}`)];
+    return [make("li", {}, `${NAMES[name]}: ${old.right} before, now ${now.right} of ${now.of}.${runs[i].kind === "real" && old.right - now.right === 1 ? " One case can be chance. Check whether it stays in the next run." : ""}${fresh.length ? ` Newly wrong: ${fresh.join("; ")}` : ""}`)];
   });
   return low.length
     ? make("div", { class: "status low", role: "alert" }, make("b", {}, `⚠ ${low.length} ${low.length === 1 ? "score is" : "scores are"} lower than in the run before`), make("ul", {}, ...low))

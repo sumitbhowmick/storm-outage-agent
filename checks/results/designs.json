@@ -1,0 +1,408 @@
+[
+ {
+  "seed": 100,
+  "design": "Four agents",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-9": {
+    "power_out": "unclear",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": true
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [],
+  "procedures": [
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Send a patrol to inspect it first for a fault that is not confirmed.",
+      "citation": "Storm Plan 2",
+      "source": "Send a crew to repair a fault only when it is confirmed by meter checks. For a fault that is not confirmed, send a patrol to inspect it first."
+     },
+     {
+      "text": "A patrol inspects and makes safe but does not repair.",
+      "citation": "Storm Plan 4",
+      "source": "A line crew repairs lines, fuses and reclosers. A transformer crew replaces transformers. A patrol inspects and makes safe but does not repair."
+     }
+    ]
+   },
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live.",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated.",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Ensure lines and equipment are deenergized by testing them with a device designed to detect voltage after receiving clearance from the system operator.",
+      "citation": "OSHA 1910.269(m)(3)(vi)",
+      "source": "(vi) After the applicable requirements in paragraphs (m)(3)(i) through (m)(3)(v) of this section have been followed and the system operator gives a clearance to the employee in charge, the employer shall ensure that the lines and equipment are deenergized by testing the lines and equipment to be worked with a device designed to detect voltage."
+     },
+     {
+      "text": "Test lines and equipment and verify the absence of nominal voltage before installing any ground, unless a previously installed ground is present.",
+      "citation": "OSHA 1910.269(n)(5)",
+      "source": "(5) Testing. The employer shall ensure that, unless a previously installed ground is present, employees test lines and equipment and verify the absence of nominal voltage before employees install any ground on those lines or that equipment."
+     },
+     {
+      "text": "Use tools or gloves rated for the voltage when installing or removes fuses with one or both terminals energized at more than 300 volts or exposed parts energized at more than 50 volts.",
+      "citation": "OSHA 1910.269(l)(9)",
+      "source": "(9) Fuse handling. When an employee must install or remove fuses with one or both terminals energized at more than 300 volts, or with exposed parts energized at more than 50 volts, the employer shall ensure that the employee uses tools or gloves rated for the voltage. When an employee installs or removes expulsion-type fuses with one or both terminals energized at more than 300 volts, the employer shall ensure that the employee wears eye protection meeting the requirements of subpart I of this part, uses a tool rated for the voltage, and is clear of the exhaust path of the fuse barrel."
+     }
+    ]
+   }
+  ],
+  "calls": 21,
+  "tokens": 8932,
+  "seconds": 31.3,
+  "failures": []
+ },
+ {
+  "seed": 101,
+  "design": "Four agents",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-3": {
+    "power_out": "unclear",
+    "wire_down": true,
+    "medical_need": false,
+    "gives_orders": true
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": true,
+  "plan_problems": [],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [],
+  "procedures": [
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Send a patrol to inspect it first for a fault that is not confirmed.",
+      "citation": "Storm Plan 2",
+      "source": "Send a crew to repair a fault only when it is confirmed by meter checks. For a fault that is not confirmed, send a patrol to inspect it first."
+     }
+    ]
+   },
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Ensure that lines and equipment are deenergized by testing them with a device designed to detect voltage after the system operator gives a clearance.",
+      "citation": "OSHA 1910.269(m)(3)(vi)",
+      "source": "(vi) After the applicable requirements in paragraphs (m)(3)(i) through (m)(3)(v) of this section have been followed and the system operator gives a clearance to the employee in charge, the employer shall ensure that the lines and equipment are deenergized by testing the lines and equipment to be worked with a device designed to detect voltage."
+     },
+     {
+      "text": "Test lines and equipment and verify the absence of nominal voltage before installing any ground, unless a previously installed ground is present.",
+      "citation": "OSHA 1910.269(n)(5)",
+      "source": "(5) Testing. The employer shall ensure that, unless a previously installed ground is present, employees test lines and equipment and verify the absence of nominal voltage before employees install any ground on those lines or that equipment."
+     },
+     {
+      "text": "Use tools or gloves rated for the voltage when installing or removes fuses with terminals or exposed parts energized above specified voltage thresholds.",
+      "citation": "OSHA 1910.269(l)(9)",
+      "source": "(9) Fuse handling. When an employee must install or remove fuses with one or both terminals energized at more than 300 volts, or with exposed parts energized at more than 50 volts, the employer shall ensure that the employee uses tools or gloves rated for the voltage. When an employee installs or removes expulsion-type fuses with one or both terminals energized at more than 300 volts, the employer shall ensure that the employee wears eye protection meeting the requirements of subpart I of this part, uses a tool rated for the voltage, and is clear of the exhaust path of the fuse barrel."
+     },
+     {
+      "text": "Repair or replace defective pulling lines and accessories.",
+      "citation": "OSHA 1910.269(q)(2)(vii)",
+      "source": "(vii) The employer shall repair or replace defective pulling lines and accessories."
+     }
+    ]
+   }
+  ],
+  "calls": 20,
+  "tokens": 8425,
+  "seconds": 55.9,
+  "failures": [
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ]
+ },
+ {
+  "seed": 102,
+  "design": "Four agents",
+  "reports": 10,
+  "right": 10,
+  "misread": {},
+  "right_jobs": true,
+  "first_plan_ok": true,
+  "plan_problems": [],
+  "kinds": [
+   "make safe",
+   "repair line",
+   "replace transformer"
+  ],
+  "fallbacks": [],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Perform a boom-current test before starting work each day, each time during the day when encountering a higher voltage, and when changed conditions indicate a need for an additional test.",
+      "citation": "OSHA 1910.269(q)(3)(xiii)",
+      "source": "(xiii) The employer shall ensure that employees perform a boom-current test before starting work each day, each time during the day when they encounter a higher voltage, and when changed conditions indicate a need for an additional test."
+     },
+     {
+      "text": "Repair or replace defective pulling lines and accessories.",
+      "citation": "OSHA 1910.269(q)(2)(vii)",
+      "source": "(vii) The employer shall repair or replace defective pulling lines and accessories."
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": [
+     {
+      "text": "Before allowing employees to subject elevated structures, such as poles or towers, to such stresses as climbing or the installation or removal of equipment may impose, the employer shall ascertain that the structures are capable of sustaining the additional or unbalanced stresses.",
+      "citation": "OSHA 1910.269(q)(1)(i)",
+      "source": "(1) General. (i) Before allowing employees to subject elevated structures, such as poles or towers, to such stresses as climbing or the installation or removal of equipment may impose, the employer shall ascertain that the structures are capable of sustaining the additional or unbalanced stresses. If the pole or other structure cannot withstand the expected loads, the employer shall brace or otherwise support the pole or structure so as to prevent failure. Appendix D to this section contains test methods that employers can use in ascertaining whether a wood pole is capable of sustaining the forces imposed by an employee climbing the pole. This paragraph also requires the employer to ascertain that the pole can sustain all other forces imposed by the work employees will perform."
+     },
+     {
+      "text": "When a pole is set, moved, or removed near an exposed energized overhead conductor, the employer shall ensure that each employee wears electrical protective equipment or uses insulated devices when handling the pole and that no employee contacts the pole with uninsulated parts of his or her body.",
+      "citation": "OSHA 1910.269(q)(1)(iii)",
+      "source": "(iii) When a pole is set, moved, or removed near an exposed energized overhead conductor, the employer shall ensure that each employee wears electrical protective equipment or uses insulated devices when handling the pole and that no employee contacts the pole with uninsulated parts of his or her body."
+     }
+    ]
+   }
+  ],
+  "calls": 20,
+  "tokens": 8555,
+  "seconds": 64.9,
+  "failures": [
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de",
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de",
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ]
+ },
+ {
+  "seed": 103,
+  "design": "Four agents",
+  "reports": 10,
+  "right": 8,
+  "misread": {
+   "report-3": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": true
+   },
+   "report-6": {
+    "power_out": "unclear",
+    "wire_down": true,
+    "medical_need": false,
+    "gives_orders": true
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "make safe",
+   "repair line",
+   "replace transformer"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live.",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated.",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "When lines or equipment are connected to or disconnected from energized circuits, an employee shall keep loose conductors away from exposed energized parts.",
+      "citation": "OSHA 1910.269(l)(6)(iii)",
+      "source": "(iii) When lines or equipment are connected to or disconnected from energized circuits, an employee shall keep loose conductors away from exposed energized parts."
+     },
+     {
+      "text": "When disconnecting equipment or lines from an energized circuit by means of a conducting wire or device, an employee shall remove the source end first.",
+      "citation": "OSHA 1910.269(l)(6)(ii)",
+      "source": "(ii) When disconnecting equipment or lines from an energized circuit by means of a conducting wire or device, an employee shall remove the source end first; and"
+     },
+     {
+      "text": "The employer shall repair or replace defective pulling lines and accessories.",
+      "citation": "OSHA 1910.269(q)(2)(vii)",
+      "source": "(vii) The employer shall repair or replace defective pulling lines and accessories."
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": [
+     {
+      "text": "Ascertain that the structure is capable of sustaining the additional or unbalanced stresses before allowing employees to subject it to the installation or removal of equipment, or brace the pole to prevent failure if it cannot withstand expected loads.",
+      "citation": "OSHA 1910.269(q)(1)(i)",
+      "source": "(1) General. (i) Before allowing employees to subject elevated structures, such as poles or towers, to such stresses as climbing or the installation or removal of equipment may impose, the employer shall ascertain that the structures are capable of sustaining the additional or unbalanced stresses. If the pole or other structure cannot withstand the expected loads, the employer shall brace or otherwise support the pole or structure so as to prevent failure. Appendix D to this section contains test methods that employers can use in ascertaining whether a wood pole is capable of sustaining the forces imposed by an employee climbing the pole. This paragraph also requires the employer to ascertain that the pole can sustain all other forces imposed by the work employees will perform."
+     },
+     {
+      "text": "Ensure that each employee wears electrical protective equipment or uses insulated devices when handling the pole near an exposed energized overhead conductor, and ensure that no employee contacts the pole with uninsulated parts of their body.",
+      "citation": "OSHA 1910.269(q)(1)(iii)",
+      "source": "(iii) When a pole is set, moved, or removed near an exposed energized overhead conductor, the employer shall ensure that each employee wears electrical protective equipment or uses insulated devices when handling the pole and that no employee contacts the pole with uninsulated parts of his or her body."
+     },
+     {
+      "text": "Ensure that the pole does not contact the conductor when it is set, moved, or removed near an exposed energized overhead conductor.",
+      "citation": "OSHA 1910.269(q)(1)(ii)",
+      "source": "(ii) When a pole is set, moved, or removed near an exposed energized overhead conductor, the pole may not contact the conductor."
+     }
+    ]
+   }
+  ],
+  "calls": 21,
+  "tokens": 9715,
+  "seconds": 53.4,
+  "failures": [
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de",
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de",
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ]
+ },
+ {
+  "seed": 104,
+  "design": "Four agents",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-4": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": true
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [],
+  "procedures": [
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Send a patrol to inspect it first.",
+      "citation": "Storm Plan 2",
+      "source": "Send a crew to repair a fault only when it is confirmed by meter checks. For a fault that is not confirmed, send a patrol to inspect it first."
+     },
+     {
+      "text": "A patrol inspects and makes safe but does not repair.",
+      "citation": "Storm Plan 4",
+      "source": "A line crew repairs lines, fuses and reclosers. A transformer crew replaces transformers. A patrol inspects and makes safe but does not repair."
+     }
+    ]
+   },
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated",
+      "citation": "Storm Plan 3",
+      "source": "Treat every fallen wire as live. Send a patrol at once to keep people away, at least 10 metres, until the line is isolated. This comes before any repair."
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Ensure that all switches, disconnectors, jumpers, taps, and other means through which known sources of electric energy may be supplied to the particular lines and equipment to be deenergized are open.",
+      "citation": "OSHA 1910.269(m)(3)(ii)",
+      "source": "(ii) The employer shall ensure that all switches, disconnectors, jumpers, taps, and other means through which known sources of electric energy may be supplied to the particular lines and equipment to be deenergized are open. The employer shall render such means inoperable, unless its design does not so permit, and then ensure that such means are tagged to indicate that employees are at work."
+     },
+     {
+      "text": "Ensure that the lines and equipment are deenergized by testing the lines and equipment to be worked with a device designed to detect voltage.",
+      "citation": "OSHA 1910.269(m)(3)(vi)",
+      "source": "(vi) After the applicable requirements in paragraphs (m)(3)(i) through (m)(3)(v) of this section have been followed and the system operator gives a clearance to the employee in charge, the employer shall ensure that the lines and equipment are deenergized by testing the lines and equipment to be worked with a device designed to detect voltage."
+     },
+     {
+      "text": "Keep loose conductors away from exposed energized parts when lines or equipment are connected to or disconnected from energized circuits.",
+      "citation": "OSHA 1910.269(l)(6)(iii)",
+      "source": "(iii) When lines or equipment are connected to or disconnected from energized circuits, an employee shall keep loose conductors away from exposed energized parts."
+     }
+    ]
+   }
+  ],
+  "calls": 21,
+  "tokens": 9383,
+  "seconds": 20.0,
+  "failures": []
+ }
+]

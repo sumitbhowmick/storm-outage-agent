@@ -16,7 +16,7 @@ def entry(right, kind="real", cases="a", wrong=()):
 
 def test_a_lower_score_gives_a_warning_that_names_the_new_mistake():
     now = entry(26, wrong=["old one", "new one"])
-    assert evals.drops(now, [entry(27, wrong=["old one"])]) == ["Customer reports read fully right: 27 before, now 26 of 30\n  - newly wrong: new one"]
+    assert evals.drops(now, [entry(27, wrong=["old one"])]) == ["Customer reports read fully right: 27 before, now 26 of 30 (one case can be chance, so check the next run)\n  - newly wrong: new one"]
     assert "WARNING" in evals.report(now, [entry(27)]) and "WARNING" not in evals.report(now, [entry(26)])
 
 

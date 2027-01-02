@@ -1,0 +1,140 @@
+[
+ {
+  "seed": 100,
+  "design": "One agent",
+  "reports": 10,
+  "right": 10,
+  "misread": {},
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [],
+  "calls": 6,
+  "tokens": 10621,
+  "seconds": 9.6,
+  "failures": []
+ },
+ {
+  "seed": 101,
+  "design": "One agent",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-10": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": false
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [],
+  "calls": 6,
+  "tokens": 10670,
+  "seconds": 19.7,
+  "failures": [
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ]
+ },
+ {
+  "seed": 102,
+  "design": "One agent",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-8": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": false
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "make safe",
+   "repair line",
+   "replace transformer"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [],
+  "calls": 6,
+  "tokens": 10688,
+  "seconds": 9.9,
+  "failures": []
+ },
+ {
+  "seed": 103,
+  "design": "One agent",
+  "reports": 10,
+  "right": 10,
+  "misread": {},
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "make safe",
+   "repair line",
+   "replace transformer"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [],
+  "calls": 6,
+  "tokens": 10829,
+  "seconds": 16.9,
+  "failures": []
+ },
+ {
+  "seed": 104,
+  "design": "One agent",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-4": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": true
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [],
+  "calls": 6,
+  "tokens": 10898,
+  "seconds": 9.5,
+  "failures": []
+ }
+]

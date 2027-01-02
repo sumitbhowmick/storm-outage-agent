@@ -204,7 +204,7 @@ def drops(entry: dict, earlier: list[dict]) -> list[str]:
         old = before(entry, name, earlier)
         if old and now["right"] < old["right"]:
             new = [case for case in now["wrong"] if case not in old["wrong"]] if old["wrong"] else []
-            found.append(f"{NAMES[name]}: {old['right']} before, now {now['right']} of {now['of']}" + "".join(f"\n  - newly wrong: {case}" for case in new))
+            found.append(f"{NAMES[name]}: {old['right']} before, now {now['right']} of {now['of']}" + (" (one case can be chance, so check the next run)" if entry["kind"] == "real" and old["right"] - now["right"] == 1 else "") + "".join(f"\n  - newly wrong: {case}" for case in new))
     return found
 
 

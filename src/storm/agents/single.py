@@ -46,6 +46,7 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
     try:
         for _ in range(MAX_TURNS):
             turn = model.ask(SINGLE, "\n\n".join(talk), AgentTurn)
+            talk.append("YOUR MOVE\n" + turn.model_dump_json(exclude_defaults=True))  # without this it can't know what it has done
             if turn.action == "find_faults" and jobs is None:
                 facts += [
                     {"report": f.report, "home": written[f.report].home, **f.model_dump(exclude={"report"})}
@@ -75,7 +76,7 @@ def run_single_agent(world: World, model: Model, tools: Tools) -> dict:
                     break
                 talk.append("Your plan broke these rules. Fix them and finish again:\n" + "\n".join(f"- {p}" for p in problems))
             else:
-                talk.append("That action isn't possible now. Start with find_faults, and give a plan when you finish.")
+                talk.append("That action isn't possible now. " + ("Start with find_faults." if jobs is None else "The faults are known. Search, or finish with the steps and a plan."))
     except ModelUnavailable as error:
         fallbacks.append(f"The agent stopped: {error}")
 

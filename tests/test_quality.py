@@ -66,3 +66,17 @@ def test_every_storm_gets_a_plan_that_follows_the_rules(grid, network, search, s
     result = run_single_agent(world, StandIn(), Tools(make_server(world, search)))
     assert problems_in(Plan(**result["plan"]), _jobs(result), world.crews, set()) == []
     assert result["jobs"]
+
+
+def test_the_single_agent_sees_what_it_has_already_done(grid, network, search):
+    """Without its own moves in the conversation, a real model repeated the first one until it ran out of turns."""
+    seen, world = [], make_world(faults=5, seed=0, grid=grid, network=network)
+
+    class Watched(StandIn):
+        def ask(self, instructions, content, answer):
+            seen.append(content)
+            return super().ask(instructions, content, answer)
+
+    run_single_agent(world, Watched(), Tools(make_server(world, search)))
+    turns = [content for content in seen if content.startswith("REPORTS")]
+    assert "YOUR MOVE" not in turns[0] and [content.count("YOUR MOVE") for content in turns] == list(range(len(turns)))

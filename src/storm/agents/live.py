@@ -9,6 +9,7 @@ There is no sign-in. Use --host 0.0.0.0 only behind something that decides who m
 import argparse
 import logging
 import os
+import socket
 import sys
 import threading
 from datetime import datetime
@@ -211,6 +212,14 @@ def make_app(live: LiveStorm) -> Starlette:
     return Starlette(routes=routes, middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())])
 
 
+def check_free(host: str, port: int):
+    """Stop before any work starts, or the storm would use up model calls with no page to show it."""
+    try:
+        socket.create_server((host, port)).close()
+    except OSError:
+        sys.exit(f"Port {port} is in use, perhaps by another storm. Stop that one, or add --port {port + 1}.")
+
+
 def main():
     logging.disable(logging.WARNING)
     parser = argparse.ArgumentParser(description="Show a storm and its workflow in the browser.")
@@ -221,6 +230,7 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     options = parser.parse_args()
+    check_free(options.host, options.port)
     lines = start_from(options)
     load_dotenv(ROOT / ".env")
     settings = load_settings()

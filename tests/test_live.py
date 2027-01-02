@@ -1,4 +1,5 @@
 import json
+import socket
 import sqlite3
 import time
 
@@ -7,7 +8,7 @@ from starlette.testclient import TestClient
 
 from storm.agents.audit import problems_in_record
 from storm.agents.dispatch import DispatchLog
-from storm.agents.live import LiveStorm, allowed_hosts, make_app
+from storm.agents.live import LiveStorm, allowed_hosts, main, make_app
 from storm.agents.model import StandIn
 from storm.agents.procedures import KeywordSearch, load_passages
 from storm.agents.tools import Tools, make_server
@@ -128,3 +129,11 @@ def test_only_named_addresses_are_answered(monkeypatch):
     monkeypatch.setenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
     monkeypatch.setenv("STORM_ALLOWED_HOSTS", "storm.example")
     assert allowed_hosts()[2:] == ["storm.example", "blue-river-8000.app.github.dev"]
+
+
+def test_a_second_page_on_the_same_port_stops_before_it_starts_a_storm(monkeypatch):
+    with socket.create_server(("127.0.0.1", 0)) as busy:
+        monkeypatch.setattr("sys.argv", ["live", "--stand-in", "--port", str(busy.getsockname()[1])])
+        monkeypatch.setattr("storm.agents.live.make_world", lambda *_: pytest.fail("it started a storm"))
+        with pytest.raises(SystemExit, match="in use"):
+            main()

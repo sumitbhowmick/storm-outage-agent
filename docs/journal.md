@@ -186,6 +186,7 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | One storm looked like 64 unrelated pieces | Opening the trace in Phoenix | Every entry names its storm. The steps that read reports in parallel had no name at all | Let another tool read your data before you call it standard |
 | Prompts and answers were missing from Phoenix's columns | The same look | They use the standard names now, and not my own | The same |
 | The first command to start Phoenix in my guide didn't work | Running it exactly as a reader would | Another command, tested | Run every command that you publish |
+| With another page already open, a second storm ran with nothing to show it, and ended in a confusing error. I first blamed my own stop signal | Something still used the port after I had stopped my program | It says that the port is in use before any work starts, with a test | Read the first error, not the last one |
 | The page might not have been published, because GitHub's own flag still said that pages were off | Reading the flag after turning pages on | The check for that flag is gone | A safety check can also block the real thing |
 
 ## Still weak or unproven

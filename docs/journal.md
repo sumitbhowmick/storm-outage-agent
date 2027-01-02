@@ -187,6 +187,7 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | Prompts and answers were missing from Phoenix's columns | The same look | They use the standard names now, and not my own | The same |
 | The first command to start Phoenix in my guide didn't work | Running it exactly as a reader would | Another command, tested | Run every command that you publish |
 | With another page already open, a second storm ran with nothing to show it, and ended in a confusing error. I first blamed my own stop signal | Something still used the port after I had stopped my program | It says that the port is in use before any work starts, with a test | Read the first error, not the last one |
+| A page that someone had left open overnight stopped working after an update. The old program was sending the new page | Someone said that it didn't work, and I opened the same address | The program keeps the page that it started with, with a test | Test an update while the old version is still running |
 | The page might not have been published, because GitHub's own flag still said that pages were off | Reading the flag after turning pages on | The check for that flag is gone | A safety check can also block the real thing |
 
 ## Still weak or unproven

@@ -137,3 +137,12 @@ def test_a_second_page_on_the_same_port_stops_before_it_starts_a_storm(monkeypat
         monkeypatch.setattr("storm.agents.live.make_world", lambda *_: pytest.fail("it started a storm"))
         with pytest.raises(SystemExit, match="in use"):
             main()
+
+
+def test_an_update_on_disk_does_not_change_the_page_of_a_running_program(page, monkeypatch, tmp_path):
+    client = page
+    before = client.get("/").text
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web/index.html").write_text("a newer page")
+    monkeypatch.setattr("storm.agents.live.ROOT", tmp_path)
+    assert client.get("/").text == before and "Storm Outage" in before

@@ -21,7 +21,7 @@ from langgraph.types import Command
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -164,6 +164,11 @@ def allowed_hosts() -> list[str]:
 
 
 def make_app(live: LiveStorm) -> Starlette:
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")  # kept from the start, so a later update can't mix a new page with this older program
+
+    async def index(_):
+        return HTMLResponse(page)
+
     async def state(_):
         return JSONResponse(live.view())
 
@@ -204,6 +209,7 @@ def make_app(live: LiveStorm) -> Starlette:
 
     replay = record(live.world.grid, live.world.network, live.world.storm)
     routes = [
+        Route("/", index),
         Route("/state", state),
         Route("/storm.json", storm),
         Route("/decide", decide, methods=["POST"]),

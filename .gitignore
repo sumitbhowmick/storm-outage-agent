@@ -11,3 +11,4 @@ trace.jsonl
 *.tfstate*
 *.tfvars
 runs.jsonl
+.phoenix/

@@ -1,4 +1,4 @@
-# Publishes the folder "web" as a free public page. It does nothing until Pages is turned on:
+# Publishes the folder "web" as a free public page. In a copy of this repository, first turn on Pages:
 # Settings, Pages, Source: GitHub Actions.
 name: public page
 on:
@@ -13,7 +13,6 @@ permissions:
 concurrency: page
 jobs:
   publish:
-    if: github.event.repository.has_pages
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:

@@ -233,11 +233,13 @@ The searches that the model writes found the right rule in 22 of 26 cases. Plain
 |---|---|---|
 | A prompt can be tuned until it knows the test | 30 new cases that the suggesting model never sees | Keep the exam apart from the practice |
 | Some failures were written by attackers | Code refuses a suggestion that copies a case or loses the protecting sentence | What a system learns from is an input too |
+| The recorded storm had no grounding step for a line repair | [Fixed steps](decisions/0027-write-the-steps-that-must-never-be-missing.md) that are always shown | A check of what was written can't find what is missing |
+| My fixed steps first came in the wrong order, and every test passed | Opening the switches comes first, and a test checks the order | Read the output as the crew would |
 | A higher total can hide a missed fallen wire | A newly missed danger blocks approval, whatever the total | Some mistakes must never be averaged away |
 
 ## Still weak or unproven
 
-- Nothing checks whether a safety step is missing. In the recorded storm, the steps for a line repair leave out grounding.
+- The fixed safety steps cover switching off, testing and grounding for two kinds of job. Other missing steps are not noticed, and no expert has reviewed them.
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.
 - Simulated customers always answer, and always tell the truth.
 - No power engineer has reviewed the safety steps, and only one other person has rated sources, on 16 cases.

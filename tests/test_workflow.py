@@ -240,7 +240,8 @@ def test_no_repair_is_shown_without_testing_and_grounding():
     forgetful = [{"text": "Replace pulling lines", "citation": "OSHA 1910.269(q)(2)(vii)"}, {"text": "Ground it", "citation": "OSHA 1910.269(m)(3)(vii)"}]
     for kind in ("repair line", "replace transformer"):
         steps = with_essentials(kind, forgetful, text_of)
-        assert ["no voltage" in steps[0]["text"], "protective grounds" in steps[1]["text"], steps[2]["text"]] == [True, True, "Replace pulling lines"]
-        assert len(steps) == 3 and all(step["source"] == text_of[step["citation"]] for step in steps[:2])
-        assert len(with_essentials(kind, [], text_of)) == 2  # also when the model wrote nothing
+        order = ["open every switch", "no voltage", "protective grounds", "Replace pulling lines"]
+        assert len(steps) == 4 and all(words in step["text"] for words, step in zip(order, steps))
+        assert all(step["source"] == text_of[step["citation"]] for step in steps[:3])
+        assert len(with_essentials(kind, [], text_of)) == 3  # also when the model wrote nothing
     assert with_essentials("inspect", forgetful, text_of) == forgetful

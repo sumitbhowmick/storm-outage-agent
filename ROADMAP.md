@@ -41,6 +41,8 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - [x] **Load benchmark:** quality, delay and cost as the storm grows, using k6
 - [x] **Public replay:** [a recorded storm](https://sumitbhowmick.github.io/storm-outage-agent/) that anyone can play in a browser
 - [x] **Reference architecture:** design, decision records and risk register
+- [x] **Eval history:** [every eval run](https://sumitbhowmick.github.io/storm-outage-agent/evals.html), with a warning when a score drops
+- [ ] **Improvement loop:** learn from failures, with a person in control (below)
 
 ## Disruption scenarios
 
@@ -51,6 +53,17 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - A crew becomes unavailable
 - The AI model is slow or at its limit
 - A service crashes while approval is pending
+
+## Improvement loop
+
+Today the system corrects itself within one storm, but it learns nothing for the next. The plan:
+
+1. Collect failures: rejected plans, dispatcher corrections and wrong answers in evals.
+2. An AI step suggests a better prompt for one agent.
+3. Evals compare the old and the new prompt, including on cases the AI step has never seen.
+4. A person approves or rejects the new version, and it can be rolled back.
+
+Only prompts can change. Safety rules, fault finding and human approval stay fixed in code. It is done when one full round is published with both scores, even if the new prompt loses, and a rollback has been tested. It starts after the first complete set of real-model results.
 
 ## Planned tools
 

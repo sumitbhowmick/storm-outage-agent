@@ -10,4 +10,4 @@ read_limit = 100
 searches = 4
 passages = 4
 plan_attempts = 2
-# prompts = "my-prompts"
+prompts = "prompts/live"  # prompts that a person approved with checks/improve.py

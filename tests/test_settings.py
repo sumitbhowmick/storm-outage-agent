@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from storm import settings as module
@@ -5,7 +7,8 @@ from storm.settings import Settings, change, default_prompts, load_settings
 
 
 def test_the_file_matches_the_defaults():
-    assert load_settings() == Settings()
+    """Except for the prompts, because approved prompts live in a folder of their own."""
+    assert replace(load_settings(), prompts="") == Settings()
 
 
 def test_the_environment_wins_over_the_file(tmp_path, monkeypatch):

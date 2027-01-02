@@ -51,7 +51,7 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 
 **How it was built:** the [build journal](docs/journal.md) tells what was decided, tested, got wrong and learned in each phase. Each [design decision](docs/decisions/README.md) has its reason, evidence and cost.
 
-Four agents and a single agent were [compared on a real model](docs/quality-checks.md#four-agents-or-one). Next comes a loop that [learns from failures](ROADMAP.md#improvement-loop), with a person in control.
+Four agents and a single agent were [compared on a real model](docs/quality-checks.md#four-agents-or-one). A [loop that learns from failures](docs/improvement-loop.md), with a person in control, is built and waits for its first real round.
 
 ## Layout
 

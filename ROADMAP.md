@@ -56,14 +56,14 @@ A single-agent version will run on the same test cases, and the comparison of qu
 
 ## Improvement loop
 
-Today the system corrects itself within one storm, but it learns nothing for the next. The plan:
+The system corrects itself within one storm. [This loop](docs/improvement-loop.md) lets it learn for the next one. It is built, and the first round on the real model comes next:
 
 1. Collect failures: rejected plans, dispatcher corrections and wrong answers in evals.
 2. An AI step suggests a better prompt for one agent.
 3. Evals compare the old and the new prompt, including on cases the AI step has never seen.
 4. A person approves or rejects the new version, and it can be rolled back.
 
-Only prompts can change. Safety rules, fault finding and human approval stay fixed in code. It is done when one full round is published with both scores, even if the new prompt loses, and a rollback has been tested. It starts after the first complete set of real-model results.
+Only prompts can change. Safety rules, fault finding and human approval stay fixed in code. It is done when one full round is published with both scores, even if the new prompt loses, and a rollback has been tested.
 
 ## Planned tools
 

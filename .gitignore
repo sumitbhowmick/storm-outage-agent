@@ -12,3 +12,4 @@ trace.jsonl
 *.tfvars
 runs.jsonl
 .phoenix/
+prompts/proposed/*-started.json

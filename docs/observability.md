@@ -54,7 +54,7 @@ So use the tables for a quick look, and Phoenix to find out why something went w
 
 ## Tune it
 
-Change a value in [settings.toml](../settings.toml), or set it for one run, such as `STORM_PASSAGES=8`. See what is in use with `uv run python -m storm.settings`. To change prompts, save them with `--save-prompts my-prompts`, edit the files, and name the folder in the settings.
+Change a value in [settings.toml](../settings.toml), or set it for one run, such as `STORM_PASSAGES=8`. See what is in use with `uv run python -m storm.settings`. To change prompts, save them with `--save-prompts my-prompts`, edit the files, and name the folder in the settings. Or let [the improvement loop](improvement-loop.md) suggest a change.
 
 Each set of values has a short name, such as `63a2d223`. Any change gives another name, and every recording contains it with all values.
 

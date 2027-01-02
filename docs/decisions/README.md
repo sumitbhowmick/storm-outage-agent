@@ -31,3 +31,4 @@ Each record gives the decision, the reason, the evidence, the cost, what else wa
 | 23 | [Tune in one file, and record the settings](0023-tune-in-one-file-and-record-the-settings.md) | Seeing and tuning | Measured with a stand-in |
 | 24 | [Publish a recording, and not the program](0024-publish-a-recording-and-not-the-program.md) | Whole storm | Tested |
 | 25 | [Keep every eval run in one public file](0025-keep-every-eval-run.md) | Quality | Tested |
+| 26 | [Let a model suggest prompts, and a person decide](0026-let-a-model-suggest-and-a-person-decide.md) | Quality | Tested with a scripted model |

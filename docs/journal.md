@@ -221,6 +221,20 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 
 The searches that the model writes found the right rule in 22 of 26 cases. Plain search without AI also finds 22. So that step may not be worth its calls, and it is a candidate for the improvement loop.
 
+## Phase 15: learning from failures
+
+**Goal:** let the system get better from one storm to the next, without giving up control.
+
+**Decisions:** [a model suggests, a person decides](decisions/0026-let-a-model-suggest-and-a-person-decide.md).
+
+**Evidence:** ten tests with a scripted model. No real result yet. [How it works](improvement-loop.md).
+
+| What I had to solve | What was built | Lesson |
+|---|---|---|
+| A prompt can be tuned until it knows the test | 30 new cases that the suggesting model never sees | Keep the exam apart from the practice |
+| Some failures were written by attackers | Code refuses a suggestion that copies a case or loses the protecting sentence | What a system learns from is an input too |
+| A higher total can hide a missed fallen wire | A newly missed danger blocks approval, whatever the total | Some mistakes must never be averaged away |
+
 ## Still weak or unproven
 
 - Nothing checks whether a safety step is missing. In the recorded storm, the steps for a line repair leave out grounding.

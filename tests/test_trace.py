@@ -1,3 +1,4 @@
+import argparse
 import gzip
 import json
 import threading
@@ -16,7 +17,7 @@ from storm.agents.tools import Tools, make_server
 from storm.agents.workflow import Services, build_workflow, config_for
 from storm.agents.world import make_world
 from storm.settings import Settings
-from storm.trace import agents_in, calls, keep_all_words, report, send_to, span, start_recording, tools_in
+from storm.trace import add_options, agents_in, calls, keep_all_words, open_phoenix, report, send_to, span, start_from, start_recording, tools_in
 
 
 def test_a_recording_has_times_and_failures_but_no_error_text():
@@ -125,3 +126,23 @@ def test_parallel_steps_never_lose_a_line(tmp_path):
         list(pool.map(work, range(16)))
     saved = [json.loads(line) for line in (tmp_path / "trace.jsonl").read_text().splitlines()]
     assert len(saved) == len(lines.spans) == 800
+
+
+def test_one_option_sends_a_storm_to_phoenix_and_says_so_if_it_cannot_start(monkeypatch, tmp_path):
+    sent = []
+    monkeypatch.setattr("storm.trace.send_to", sent.append)
+    monkeypatch.setattr("storm.trace.phoenix_answers", lambda: True)
+    parser = argparse.ArgumentParser()
+    add_options(parser)
+    try:
+        start_from(parser.parse_args([]))
+        assert sent == []
+        start_from(parser.parse_args(["--phoenix"]))
+        assert sent == ["http://127.0.0.1:6006/v1/traces"]
+    finally:
+        keep_all_words(False)
+    monkeypatch.setattr("storm.trace.phoenix_answers", lambda: False)
+    monkeypatch.setattr("storm.trace.RECORDING", tmp_path / "trace.jsonl")
+    monkeypatch.setattr("storm.trace.START_PHOENIX", "no-such-command")
+    with pytest.raises(SystemExit, match="phoenix.log"):
+        open_phoenix(5)

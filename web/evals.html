@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval results over time</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light; --ink: #1c2430; --quiet: #5b6675; --line: #e1e5ea; --blue: #257de0; --bad: #b42318; --bad-back: #fdf0ee; }
+  body { margin: 0 auto; max-width: 1120px; padding: 24px 20px 60px; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: #fff; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 40px 0 4px; } h3 { font-size: 15px; margin: 0; }
+  p { max-width: 70ch; margin: 6px 0; } a { color: #1c62b5; } .quiet, small { color: var(--quiet); }
+  .status { margin: 14px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; max-width: none; }
+  .status.low { border-color: var(--bad); background: var(--bad-back); } .status ul { margin: 6px 0 0; padding-left: 20px; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px; margin: 18px 0; }
+  .value { font-size: 24px; font-weight: 600; } .value small { font-size: 14px; font-weight: 400; }
+  .low .change { color: var(--bad); font-weight: 600; }
+  svg { display: block; width: 100%; height: 120px; overflow: visible; } svg text { font-size: 11px; fill: var(--quiet); }
+  .dot { fill: var(--blue); stroke: #fff; stroke-width: 2; } .dot.fell { fill: #fff; stroke: var(--bad); stroke-width: 2.5; }
+  .hit { fill: transparent; cursor: pointer; outline: none; } .hit:focus-visible { stroke: var(--ink); stroke-width: 1.5; }
+  .wide { overflow-x: auto; } table { border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  th, td { text-align: left; padding: 6px 14px 6px 0; border-top: 1px solid var(--line); vertical-align: top; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.fell { color: var(--bad); font-weight: 600; } td.note { white-space: normal; min-width: 460px; }
+  #tip { position: absolute; max-width: 260px; padding: 8px 10px; background: var(--ink); color: #fff; font-size: 13px; border-radius: 5px; pointer-events: none; white-space: pre-line; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Eval results over time</h1>
+<p>An eval gives the system cases with known answers and counts how many it gets right. Each dot is one run. <a href="./">Back to the storm</a></p>
+<p class="quiet">Small sets: one case more or less can be chance with a real model, because its answers vary. A line stops where the test cases changed, since those scores can't be compared. Runs marked "added later" come from saved logs, or were measured later on that older version.</p>
+<main id="main">Loading the results…</main>
+<div id="tip" role="status" hidden></div>
+<script type="module">
+const NAMES = {
+  reports: "Customer reports read fully right", "good sources": "Good sources kept", "bad sources": "Bad sources caught", changes: "Dispatcher changes understood",
+  "ai searches": "Right rule found, with searches by the model", person: "Source check agrees with a person", rules: "Right rule found, without AI",
+  plans: "Plans that follow every rule", faults: "Visible faults found" };
+const SECTIONS = [
+  ["real", "With the real AI model", "Run by hand, because the free tier has a daily limit."],
+  ["simple rules", "With simple rules instead of AI", "Free and the same every time, so any drop comes from a change in the code. GitHub checks these on every change. They show the baseline that a real model must beat."] ];
+const DESIGN_ROWS = { reports: "Reports fully right", jobs: "Right job list", "first plan": "First plan followed every rule", kinds: "Kinds of job with a safety step", sources: "Sources that fit, by the AI judge" };
+
+// Text from the file goes in as text and never as HTML, because model and customer words can be in it.
+function make(tag, attributes = {}, ...children) {
+  const svg = ["svg", "path", "line", "circle", "text"].includes(tag);
+  const node = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children.filter((child) => child !== null));
+  return node;
+}
+const day = (run) => new Date(run.at.replace("Z", ":00Z")).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const percent = (score) => Math.round((100 * score.right) / score.of);
+const model = (run) => (run.kind === "real" ? run.answered || `asked ${run.asked}, answer not recorded` : "simple rules");
+const before = (runs, i, name) => runs.slice(0, i).map((run) => run.scores[name]).filter((s) => s?.cases === runs[i].scores[name].cases).at(-1);
+const fell = (runs, i, name) => { const old = before(runs, i, name); return Boolean(old) && runs[i].scores[name].right < old.right; };
+
+const tip = document.getElementById("tip");
+function show(target, text) {
+  tip.textContent = text; tip.hidden = false;
+  const box = target.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(box.left + scrollX, scrollX + document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${box.top + scrollY - tip.offsetHeight - 6}px`;
+}
+
+function chart(runs, name) {
+  const used = runs.map((run, i) => [run, i]).filter(([run]) => run.scores[name]);
+  const [W, H, left, right, top, bottom] = [260, 120, 34, 12, 8, 20];
+  const x = (n) => (used.length === 1 ? (left + W - right) / 2 : left + 6 + (n * (W - left - right - 12)) / (used.length - 1));
+  const y = (share) => top + (1 - share) * (H - top - bottom);
+  const svg = make("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${NAMES[name]}, ${used.length} runs. The table below has every value.` });
+  for (const share of [0, 0.5, 1]) {
+    svg.append(make("line", { x1: left, x2: W - right, y1: y(share), y2: y(share), stroke: "#e1e5ea" }), make("text", { x: left - 6, y: y(share) + 4, "text-anchor": "end" }, `${share * 100}%`));
+  }
+  let path = "";
+  used.forEach(([run], n) => {
+    const score = run.scores[name], joined = n && used[n - 1][0].scores[name].cases === score.cases;
+    path += `${joined ? "L" : "M"}${x(n)} ${y(score.right / score.of)}`;
+  });
+  svg.append(make("path", { d: path, fill: "none", stroke: "#257de0", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const names = used.length > 1 ? [[0, "start"], [used.length - 1, "end"]] : [[0, "middle"]];
+  for (const [n, anchor] of names) svg.append(make("text", { x: x(n), y: H - 4, "text-anchor": anchor }, day(used[n][0]).split(",")[0]));
+  used.forEach(([run, i], n) => {
+    const score = run.scores[name], low = fell(runs, i, name), at = { cx: x(n), cy: y(score.right / score.of) };
+    const text = `${score.right} of ${score.of} (${percent(score)}%)${low ? ", lower than before" : ""}\n${day(run)}\nVersion ${run.version}\n${model(run)}${run["added later"] ? "\nAdded later" : ""}`;
+    const hit = make("circle", { ...at, r: 11, class: "hit", tabindex: 0, "aria-label": text });
+    for (const event of ["pointerenter", "focus", "click"]) hit.addEventListener(event, () => show(hit, text));
+    for (const event of ["pointerleave", "blur"]) hit.addEventListener(event, () => { tip.hidden = true; });
+    svg.append(make("circle", { ...at, r: low ? 4.5 : 5, class: low ? "dot fell" : "dot" }), hit);
+  });
+  const [run, i] = used.at(-1), score = run.scores[name], old = before(runs, i, name), low = fell(runs, i, name);
+  const change = !old ? "First run on these cases" : low ? `▼ ${old.right - score.right} lower than before` : score.right > old.right ? `▲ ${score.right - old.right} higher than before` : "Same as before";
+  return make("section", low ? { class: "low" } : {}, make("h3", {}, NAMES[name]), make("div", { class: "value" }, `${score.right} of ${score.of} `, make("small", {}, `${percent(score)}%`)), make("div", { class: "change quiet" }, change), svg);
+}
+
+function status(runs) {
+  const low = Object.keys(NAMES).flatMap((name) => {
+    const i = runs.findLastIndex((run) => run.scores[name]);
+    if (i < 0 || !fell(runs, i, name)) return [];
+    const now = runs[i].scores[name], old = before(runs, i, name);
+    const fresh = old.wrong?.length ? (now.wrong ?? []).filter((item) => !old.wrong.includes(item)) : [];
+    return [make("li", {}, `${NAMES[name]}: ${old.right} before, now ${now.right} of ${now.of}.${fresh.length ? ` Newly wrong: ${fresh.join("; ")}` : ""}`)];
+  });
+  return low.length
+    ? make("div", { class: "status low", role: "alert" }, make("b", {}, `⚠ ${low.length} ${low.length === 1 ? "score is" : "scores are"} lower than in the run before`), make("ul", {}, ...low))
+    : make("div", { class: "status" }, "✓ In the latest runs, no score is lower than in the run before.");
+}
+
+function table(runs, names) {
+  const real = runs[0].kind === "real";
+  const heads = ["When", "Version", "Model that answered", "Settings", ...names.map((name) => NAMES[name]), ...(real ? ["Calls", "Seconds a call", "Tokens in", "Tokens out"] : []), "Note"];
+  const rows = runs.map((run, i) => {
+    const commit = run.version.match(/^[0-9a-f]{7}/)?.[0];
+    const cells = [day(run), commit ? make("span", {}, make("a", { href: `https://github.com/sumitbhowmick/storm-outage-agent/commit/${commit}` }, commit), run.version.slice(7)) : run.version, model(run), run.settings || "not recorded"];
+    const scores = names.map((name) => { const s = run.scores[name]; return make("td", s && fell(runs, i, name) ? { class: "fell" } : {}, s ? `${fell(runs, i, name) ? "▼ " : ""}${s.right} of ${s.of}` : "–"); });
+    const use = real ? [run.calls, run["usual seconds"], run["tokens in"], run["tokens out"]].map((v) => make("td", {}, v == null ? "–" : v.toLocaleString())) : [];
+    return make("tr", {}, ...cells.map((cell) => make("td", {}, cell)), ...scores, ...use, make("td", { class: "note quiet" }, [run["added later"] ? "Added later." : "", run.note ?? ""].join(" ").trim()));
+  }).reverse();
+  return make("details", { open: "" }, make("summary", {}, "Every run"), make("div", { class: "wide" }, make("table", {}, make("thead", {}, make("tr", {}, ...heads.map((head) => make("th", {}, head)))), make("tbody", {}, ...rows))));
+}
+
+function designs(runs) {
+  const heads = ["When", "Version", "Design", "Storms", ...Object.values(DESIGN_ROWS), "Calls a storm", "Tokens a storm", "Model seconds a storm", "Note"];
+  const rows = [...runs].reverse().flatMap((run) => Object.entries(run.designs).map(([name, d]) => make("tr", {},
+    ...[day(run), run.version, name, d.storms, ...Object.keys(DESIGN_ROWS).map((key) => `${d[key][0]} of ${d[key][1]}`), d.calls, d.tokens.toLocaleString(), d.seconds].map((cell) => make("td", {}, String(cell))),
+    make("td", { class: "note quiet" }, [run["added later"] ? "Added later." : "", run.note ?? ""].join(" ").trim()))));
+  return [make("h2", {}, "Four agents or one"), make("p", { class: "quiet" }, "The same storms, the same tools and the same real model."),
+    make("div", { class: "wide" }, make("table", {}, make("thead", {}, make("tr", {}, ...heads.map((head) => make("th", {}, head)))), make("tbody", {}, ...rows)))];
+}
+
+const main = document.getElementById("main");
+try {
+  const reply = await fetch("evals.jsonl", { cache: "no-cache" });
+  if (!reply.ok) throw new Error(reply.status);
+  const all = (await reply.text()).trim().split("\n").map((line) => JSON.parse(line)).sort((a, b) => a.at.localeCompare(b.at));
+  main.textContent = "";
+  for (const [kind, title, about] of SECTIONS) {
+    const runs = all.filter((run) => run.kind === kind && run.scores);
+    if (!runs.length) continue;
+    const names = Object.keys(NAMES).filter((name) => runs.some((run) => run.scores[name]));
+    main.append(make("h2", {}, title), make("p", { class: "quiet" }, about), status(runs), make("div", { class: "charts" }, ...names.map((name) => chart(runs, name))), table(runs, names));
+  }
+  const compared = all.filter((run) => run.designs);
+  if (compared.length) main.append(...designs(compared));
+  main.append(make("p", {}, make("a", { href: "https://github.com/sumitbhowmick/storm-outage-agent/blob/main/docs/quality-checks.md" }, "How each eval works, and where it fails")));
+  document.body.dataset.ready = "yes";
+} catch (problem) {
+  main.textContent = `The results could not be loaded (${problem.message}).`;
+}
+</script>
+</body>
+</html>

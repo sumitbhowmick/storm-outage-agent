@@ -35,7 +35,7 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 
 - **Agents:** four AI agents in a LangGraph workflow read customer reports, find safety rules with their sources, propose a crew plan and draft a public update. A person approves before anything is sent. [How it works, results and known problems](docs/agents.md).
 
-- **Quality checks:** every change runs the full test set on GitHub. [What is checked](docs/quality-checks.md).
+- **Quality checks:** every change runs the full test set on GitHub. [What is checked](docs/quality-checks.md), and [all eval results over time](https://sumitbhowmick.github.io/storm-outage-agent/evals.html).
 - **Disruptions:** lost alerts, hostile reports, lost crews, crashes and a model that never answers. [What survives and what doesn't](docs/disruptions.md).
 - **Attack tests:** eight attacks that assume the AI model has been taken over. [Results before and after the fixes](docs/security.md).
 - **Load and tracing:** what slows down first as a storm grows, measured with k6 and OpenTelemetry. [Results](docs/load-and-tracing.md).

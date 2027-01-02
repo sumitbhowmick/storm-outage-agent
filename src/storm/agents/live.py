@@ -34,7 +34,7 @@ from storm.agents.workflow import Services, _jobs, build_workflow, config_for
 from storm.agents.world import World, make_world
 from storm.replay import record
 from storm.settings import load_settings
-from storm.trace import Lines, add_options, agents_in, start_from, tools_in
+from storm.trace import SESSIONS, Lines, add_options, agents_in, start_from, tools_in
 
 STEPS = (  # node, what a person calls it, who does it
     ("triage", "Sort the reports", "code"),
@@ -248,7 +248,9 @@ def main():
     model = StandIn() if options.stand_in else Gemini.from_settings(key, settings)
     live = LiveStorm(Services(world, model, tools, DispatchLog(ROOT / "sent.sqlite"), settings), f"live-{datetime.now():%Y%m%d-%H%M%S}", lines)
     live.go({"storm": live.name})
-    print(f"Open http://localhost:{options.port}   (Ctrl+C to stop)")
+    print(f"Open http://localhost:{options.port}   (Ctrl+C to stop)", flush=True)
+    if options.phoenix:
+        print(f"Every step is in Phoenix, a few seconds later: {SESSIONS}   (this storm is {live.name})", flush=True)
     uvicorn.run(make_app(live), host=options.host, port=options.port, log_level="error")
 
 

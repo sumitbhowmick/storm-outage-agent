@@ -12,3 +12,5 @@ jobs:
       - run: uv sync --locked
       - run: uv run get_data.py
       - run: uv run pytest -q
+      - name: evals, which fail if a score is lower than in the last saved run
+        run: uv run checks/evals.py --check

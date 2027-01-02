@@ -11,10 +11,12 @@ import json
 import os
 import random
 import tempfile
+from datetime import UTC, datetime
 from dataclasses import replace
 from pathlib import Path
 
 from dotenv import load_dotenv
+from evals import compared_designs, history, save, version
 from langgraph.checkpoint.memory import InMemorySaver
 
 from storm.agents.dispatch import DispatchLog
@@ -28,6 +30,7 @@ from storm.agents.tools import Tools, make_server
 from storm.agents.workflow import Services, build_workflow
 from storm.agents.world import Report, make_world
 from storm.finder import find_by_checking
+from storm.settings import load_settings
 
 ROOT = Path(__file__).parents[1]
 CASES = json.loads((ROOT / "tests/cases/reports.json").read_text(encoding="utf-8"))
@@ -150,7 +153,7 @@ def main():
     search = CombinedSearch(passages) if options.gemini else KeywordSearch(passages)
     first = make_world()
 
-    def save():
+    def keep():
         if options.gemini:
             RESULTS.parent.mkdir(exist_ok=True)
             RESULTS.write_text(json.dumps(runs, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -170,16 +173,23 @@ def main():
                     stopped = True
                     continue
                 runs.append(run)
-                save()
+                keep()
                 print(f"storm {seed}, {design}: {run['right']} of {run['reports']} reports right, {run['calls']} calls", flush=True)
     for run in runs:
         if "judged" not in run:
             if not judge_run(run, judge, text_of):
                 print(f"The judge was not available: {getattr(judge, 'failures', ['?'])[-1][:700]}", flush=True)
                 break
-            save()
+            keep()
     print()
     table(runs, model.model if options.gemini else "stand-in, so quality figures mean nothing")
+    designs = compared_designs(runs)
+    if options.gemini and not stopped and all("judged" in r for r in runs) and all(e.get("designs") != designs for e in history()):
+        save({
+            "at": f"{datetime.now(UTC):%Y-%m-%dT%H:%MZ}", "version": version(), "kind": "real", "asked": model.model, "answered": ", ".join(sorted(model.answered)),
+            "judge": ", ".join(sorted(judge.answered)) or judge.model, "settings": load_settings().version(), "designs": designs,
+        })  # fmt: skip
+        print("\nSaved in web/evals.jsonl")
 
 
 if __name__ == "__main__":

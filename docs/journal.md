@@ -190,6 +190,20 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | A page that someone had left open overnight stopped working after an update. The old program was sending the new page | Someone said that it didn't work, and I opened the same address | The program keeps the page that it started with, with a test | Test an update while the old version is still running |
 | The page might not have been published, because GitHub's own flag still said that pages were off | Reading the flag after turning pages on | The check for that flag is gone | A safety check can also block the real thing |
 
+## Phase 13: eval results over time
+
+**Goal:** see whether a change made the system better or worse.
+
+**Decisions:** [keep every eval run](decisions/0025-keep-every-eval-run.md).
+
+**Evidence:** the free evals give the same scores on ten earlier versions, as long as the cases are the same. [All results](https://sumitbhowmick.github.io/storm-outage-agent/evals.html).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| There were evals, but no history. Each new result replaced the last one | Someone asked how to see the results over time | Every run is saved, and a page shows the trend | A score without history can't show a decline |
+| The name of the model that really answered was never saved | An error message named another model than the one I had asked for | Each run saves the name that comes back with the answer | Record what answered, not only what you asked for |
+| Someone looked for a storm in Phoenix, and nothing was there | They told me. The command in my answer didn't send anything | One option, `--phoenix`, starts it and sends the storm | Give people one command that does the whole job |
+
 ## Still weak or unproven
 
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.

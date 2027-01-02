@@ -57,6 +57,7 @@ class Gemini:
         self.lock = threading.Lock()
         self.log: list[dict] = []
         self.failures: list[str] = []
+        self.answered: set[str] = set()  # the models that really answered, because a name can lead to a newer model
         self.in_a_row = 0
         self.paused_until = 0.0
 
@@ -96,6 +97,8 @@ class Gemini:
                     reply = self.client.models.generate_content(model=self.model, contents=content, config=config)
                 finally:
                     used["model_seconds"] += time.perf_counter() - started
+                self.answered.add(reply.model_version or self.model)
+                used["gen_ai.response.model"] = reply.model_version or self.model
                 usage = reply.usage_metadata
                 tokens_in = usage.prompt_token_count or 0
                 tokens_out = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)

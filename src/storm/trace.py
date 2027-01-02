@@ -10,14 +10,18 @@ Attribute names follow OpenTelemetry's conventions for generative AI, so other t
 """
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 import threading
+import time
 from collections import defaultdict
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from statistics import median
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 from langgraph.errors import GraphInterrupt
 from opentelemetry import trace
@@ -39,6 +43,9 @@ WORDS = {  # the standard names for what was asked and answered
     "result": "gen_ai.tool.call.result",
 }
 current_storm: ContextVar[str] = ContextVar("current_storm", default="")
+PHOENIX = "http://127.0.0.1:6006"
+SESSIONS = "http://localhost:6006/projects/UHJvamVjdDox/sessions"  # the list of storms in its first project
+START_PHOENIX = "run --no-project --python 3.11 --env-file phoenix.env --with arize-phoenix==23.3.0 phoenix serve"
 words_are_kept = False
 
 
@@ -103,6 +110,31 @@ def send_to(address: str):
     _provider().add_span_processor(BatchSpanProcessor(OnlyOurs(address, timeout=5)))  # in the background, so it can't slow a storm
 
 
+def phoenix_answers() -> bool:
+    try:
+        with urlopen(PHOENIX, timeout=2) as reply:
+            return b"phoenix" in reply.read().lower()
+    except OSError:
+        return False
+
+
+def open_phoenix(seconds: float = 300):
+    """Use the Phoenix that runs on this computer, or start one. It keeps running afterwards, so that the storms can be read."""
+    if not phoenix_answers():
+        print("Starting Phoenix. The first time it is downloaded, which can take a few minutes.", flush=True)
+        root = RECORDING.parent
+        (root / ".phoenix").mkdir(exist_ok=True)
+        apart = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {"start_new_session": True}
+        with (root / ".phoenix/phoenix.log").open("w") as log:
+            started = subprocess.Popen([shutil.which("uv") or "uv", *START_PHOENIX.split()], cwd=root, stdout=log, stderr=log, stdin=subprocess.DEVNULL, **apart)
+        end = time.monotonic() + seconds
+        while not phoenix_answers():
+            if started.poll() is not None or time.monotonic() > end:
+                sys.exit("Phoenix didn't start. The reason is in .phoenix/phoenix.log")
+            time.sleep(1)
+    send_to(f"{PHOENIX}/v1/traces")
+
+
 def keep_all_words(on: bool = True):
     global words_are_kept
     words_are_kept = on
@@ -111,11 +143,14 @@ def keep_all_words(on: bool = True):
 def add_options(parser: argparse.ArgumentParser):
     parser.add_argument("--trace", action="store_true", help="save every step and call in trace.jsonl")
     parser.add_argument("--words", action="store_true", help="also keep prompts and answers. Only for made-up storms")
+    parser.add_argument("--phoenix", action="store_true", help="show every step in Phoenix, with prompts and answers. Starts it if needed")
     parser.add_argument("--send-to", metavar="URL", help="also send the trace to a tool such as http://localhost:6006/v1/traces")
 
 
 def start_from(options) -> Lines:
-    keep_all_words(options.words)
+    keep_all_words(options.words or options.phoenix)
+    if options.phoenix:
+        open_phoenix()
     if options.send_to:
         send_to(options.send_to)
     return start_recording(RECORDING if options.trace else None)

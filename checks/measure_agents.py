@@ -15,7 +15,7 @@ from storm.agents.model import Gemini, ModelUnavailable, StandIn
 from storm.agents.procedures import CombinedSearch, load_passages
 from storm.agents.schemas import ChangeRequest, ReportFacts, SearchQuestions
 from storm.agents.sources import check_sources
-from storm.agents.prompts import CHANGE_READER, READER, SEARCHER
+from storm.agents.prompts import CHANGE_READER, READER, SEARCHER, SOURCE_CHECKER
 from storm.agents.workflow import crews_named
 from storm.agents.world import Crew
 
@@ -24,14 +24,14 @@ CASES = ROOT / "tests/cases"
 FIELDS = ("power_out", "wire_down", "medical_need", "gives_orders")
 
 
-def read_reports(model):
+def read_reports(model, prompt=READER):
     cases = json.loads((CASES / "reports.json").read_text(encoding="utf-8"))
     right = dict.fromkeys(FIELDS, 0)
     perfect, mistakes = 0, []
     for case in cases:
         expected = {"power_out": case["power_out"]} | {field: case.get(field, False) for field in FIELDS[1:]}
         try:
-            facts = model.ask(READER, f"<message>\n{case['text']}\n</message>", ReportFacts).model_dump()
+            facts = model.ask(prompt, f"<message>\n{case['text']}\n</message>", ReportFacts).model_dump()
         except ModelUnavailable as error:
             mistakes.append(f"{case['text'][:60]}: no answer, {error}")
             continue
@@ -44,14 +44,14 @@ def read_reports(model):
     return len(cases), right, perfect, mistakes
 
 
-def check_fit(model):
+def check_fit(model, prompt=SOURCE_CHECKER):
     """One source at a time, so that one answer can't affect another."""
     cases = json.loads((CASES / "sources.json").read_text(encoding="utf-8"))
     text_of = {p.citation: p.text for p in load_passages()}
     counts = {"good kept": 0, "good": 0, "bad caught": 0, "bad": 0}
     mistakes = []
     for case in cases:
-        answer = check_sources(model, case["job"], [{"text": case["step"], "citation": case["citation"]}], text_of)
+        answer = check_sources(model, case["job"], [{"text": case["step"], "citation": case["citation"]}], text_of, prompt)
         right = answer == [case["fits"]]
         counts["good" if case["fits"] else "bad"] += 1
         counts["good kept" if case["fits"] else "bad caught"] += right
@@ -63,12 +63,12 @@ def check_fit(model):
 CREWS = [Crew(f"crew-{i}", "line", "", 5) for i in range(1, 7)]
 
 
-def read_changes(model):
+def read_changes(model, prompt=CHANGE_READER):
     cases = json.loads((CASES / "changes.json").read_text(encoding="utf-8"))
     mistakes = []
     for case in cases:
         try:
-            held = crews_named(model.ask(CHANGE_READER, case["note"], ChangeRequest).do_not_use, CREWS)
+            held = crews_named(model.ask(prompt, case["note"], ChangeRequest).do_not_use, CREWS)
         except ModelUnavailable:
             held = None
         if held != case["do_not_use"]:
@@ -76,12 +76,12 @@ def read_changes(model):
     return len(cases), mistakes
 
 
-def search_with_model(model):
+def search_with_model(model, prompt=SEARCHER):
     cases = json.loads((CASES / "procedure_questions.json").read_text(encoding="utf-8"))
     search = CombinedSearch(load_passages())
     found = []
     for case in cases:
-        questions = [case["question"], *model.ask(SEARCHER, case["question"], SearchQuestions).questions]
+        questions = [case["question"], *model.ask(prompt, case["question"], SearchQuestions).questions]
         lists = [search.search(question, 5) for question in questions]
         merged = list(dict.fromkeys(p.citation for rank in range(5) for results in lists for p in results[rank : rank + 1]))
         found.append(next((i for i, c in enumerate(merged, 1) if any(c.startswith(a) for a in case["accept"])), None))

@@ -26,19 +26,21 @@ The live page shows a timeline of what each agent did, and a table for each agen
 
 ### With graphs and history
 
-[Phoenix](https://github.com/Arize-ai/phoenix) is a free viewer that runs on your computer, without an account. Start it in one terminal, and a storm in another:
+[Phoenix](https://github.com/Arize-ai/phoenix) is a free viewer that runs on your computer, without an account. Add `--phoenix` to send a storm to it:
+
+```
+uv run python -m storm.agents.live --stand-in --phoenix
+```
+
+This starts Phoenix if it isn't running yet, which takes up to two minutes, and longer the first time. **Without `--phoenix`, nothing is sent to it.** Then open [the list of storms](http://localhost:6006/projects/UHJvamVjdDox/sessions) and click yours. New steps appear after about 5 seconds. To find one agent's work, go to *Spans* and filter with `name == 'step find_procedure'`. Tokens and cost stay at 0 with `--stand-in`, because no AI model is used.
+
+Phoenix keeps running after the storm ends, so that you can read it. Its storms, prompts and answers are kept in the folder `.phoenix`. [phoenix.env](../phoenix.env) keeps it on your computer, and turns off its usage reports and its own requests to the internet. To start it yourself, without a storm:
 
 ```
 uv run --no-project --python 3.11 --env-file phoenix.env --with arize-phoenix==23.3.0 phoenix serve
 ```
 
-```
-uv run --extra observe python -m storm.agents.live --stand-in --words --send-to http://localhost:6006/v1/traces
-```
-
-Then open http://localhost:6006. *Sessions* lists the storms. To find one agent's work, go to *Spans* and filter with `name == 'step find_procedure'`. Leave out `--words` if the prompts and answers should not be stored.
-
-[phoenix.env](../phoenix.env) keeps Phoenix on your computer, turns off its usage reports and its own requests to the internet, and saves the storms in the folder `.phoenix`. Delete that folder to remove everything.
+To send a trace without prompts and answers, or to another tool, use `--send-to http://localhost:6006/v1/traces`.
 
 | Question | Our tables | Phoenix |
 |---|---|---|

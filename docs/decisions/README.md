@@ -30,3 +30,4 @@ Each record gives the decision, the reason, the evidence, the cost, what else wa
 | 22 | [Keep the trace in an open standard](0022-keep-the-trace-in-an-open-standard.md) | Seeing and tuning | Tested |
 | 23 | [Tune in one file, and record the settings](0023-tune-in-one-file-and-record-the-settings.md) | Seeing and tuning | Measured with a stand-in |
 | 24 | [Publish a recording, and not the program](0024-publish-a-recording-and-not-the-program.md) | Whole storm | Tested |
+| 25 | [Keep every eval run in one public file](0025-keep-every-eval-run.md) | Quality | Tested |

@@ -1,5 +1,17 @@
 # Quality checks
 
+## See the results over time
+
+**[Open the page with all eval results](https://sumitbhowmick.github.io/storm-outage-agent/evals.html).** It shows a trend for each score, a warning when one drops, and every run with its version, model, settings, time and tokens.
+
+| Command | What it does |
+|---|---|
+| `uv run checks/evals.py` | Runs the free evals with simple rules and saves the result. Under a minute |
+| `uv run checks/evals.py --gemini` | The same with the real model, about 95 calls and 8 minutes |
+| `uv run checks/evals.py --check` | Saves nothing, and fails if a score is lower than before. GitHub does this on every change |
+
+With the real model, one case more or less can be chance. Look for a drop that stays in the next run, or for one case that keeps failing.
+
 ## On every change
 
 GitHub runs all tests on each push. They use a stand-in that follows simple rules instead of an AI model, so they are free and give the same result each time. They fail if search, report reading, the source check or any crew rule gets worse.

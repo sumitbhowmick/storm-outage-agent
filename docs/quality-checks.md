@@ -56,6 +56,16 @@ One person, who didn't write the cases, rated 16 new steps. Two separate questio
 
 The checker gave the expected answer in all 16 cases. That sounds better than it is, because the cases and the checker's instructions come from the same author and share one idea of what fits.
 
+The same model was later asked the person's two questions, in the same words, once:
+
+| Gemini 3.5 Flash-Lite, two questions | Agreement with the person |
+|---|---|
+| Does the rule say it? | 12 of 16 |
+| Is it the same kind of work? | 12 of 16 |
+| Both together | 12 of 16 |
+
+The model didn't keep the two questions apart. For four steps from rules about other work, it also answered that the rule doesn't say it, and gave the other kind of work as the reason. The person said yes to both questions for three of these four steps, and no to both for the ladder step. Neither side is the truth here. The answers of the second model, the judge, are still missing, because it was overloaded on 2 January.
+
 All five disagreements have something to say for both sides:
 
 | Step, and the rule it cites | Person | Checker | Why they may differ |

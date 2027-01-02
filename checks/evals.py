@@ -136,7 +136,7 @@ def version() -> str:
     def git(*words):
         return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
-    return git("rev-parse", "--short=7", "HEAD") + (" with changes" if git("status", "--porcelain", "--untracked-files=no", "--", "src", "checks", "tests", "settings.toml") else "")
+    return git("rev-parse", "--short=7", "HEAD") + (" with changes" if git("status", "--porcelain", "--untracked-files=no", "--", "src", "checks", "tests", "settings.toml", ":!checks/results") else "")
 
 
 def run(key: str | None) -> dict:

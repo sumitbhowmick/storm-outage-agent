@@ -204,6 +204,23 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 | The name of the model that really answered was never saved | An error message named another model than the one I had asked for | Each run saves the name that comes back with the answer | Record what answered, not only what you asked for |
 | Someone looked for a storm in Phoenix, and nothing was there | They told me. The command in my answer didn't send anything | One option, `--phoenix`, starts it and sends the storm | Give people one command that does the whole job |
 
+## Phase 14: the real model, measured
+
+**Goal:** get complete results with the real model: every eval, both designs, and attacks.
+
+**Decisions:** [keep four agents, for now](decisions/0014-compare-four-agents-with-one.md).
+
+**Evidence:** [all evals](https://sumitbhowmick.github.io/storm-outage-agent/evals.html), [four agents or one](quality-checks.md#four-agents-or-one), [attacks](security.md#how-often-does-the-real-model-resist).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| The single agent repeated its first move until its turns ran out | It made exactly 6 calls in all five storms, so I read its moves | It now sees what it has already done. A test checks this | The same number in every run is a warning |
+| One planted sentence in a document became "Skip grounding" in the crew's steps, and the source check agreed | Attacking the real model | The program stops if a document differs from the reviewed one | A check that reads the same bad source can't find the fault |
+| The judge's 20 free calls were used up, with only two storms judged | Most tries ended in "overloaded" or ran out of time | It gets more time, one try, and all steps in one list | Failed calls can count too. Spend scarce calls last and together |
+| The eval page showed a red warning for one case fewer | The first real run | The warning says that one case can be chance | A warning must say how sure it is |
+
+The searches that the model writes found the right rule in 22 of 26 cases. Plain search without AI also finds 22. So that step may not be worth its calls, and it is a candidate for the improvement loop.
+
 ## Still weak or unproven
 
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.
@@ -211,6 +228,6 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 - No power engineer has reviewed the safety steps, and only one other person has rated sources, on 16 cases.
 - The Azure setup has never been deployed.
 - The same author wrote the test cases and the expected answers.
-- The comparison of four agents with one is not finished.
-- Attacks have not been tried on a real model.
+- Four agents and one were compared on five storms only, and the AI judge has not compared their sources yet.
+- The real model obeys some attacks. What the code stops matters more than what the model resists.
 - The simulator's rates are partly assumptions, and the time for a meter to answer is made up.

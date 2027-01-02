@@ -76,7 +76,16 @@
   "calls": 21,
   "tokens": 8932,
   "seconds": 31.3,
-  "failures": []
+  "failures": [],
+  "judged": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
  },
  {
   "seed": 101,
@@ -157,6 +166,15 @@
   "seconds": 55.9,
   "failures": [
    "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ],
+  "judged": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
   ]
  },
  {
@@ -403,6 +421,431 @@
   "calls": 21,
   "tokens": 9383,
   "seconds": 20.0,
+  "failures": []
+ },
+ {
+  "seed": 100,
+  "design": "One agent",
+  "reports": 10,
+  "right": 10,
+  "misread": {},
+  "right_jobs": true,
+  "first_plan_ok": true,
+  "plan_problems": [
+   []
+  ],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live.",
+      "citation": "Storm Plan 3"
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated.",
+      "citation": "Storm Plan 3"
+     },
+     {
+      "text": "This comes before any repair.",
+      "citation": "Storm Plan 3"
+     }
+    ]
+   },
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Work-positioning equipment shall be inspected before use each day to determine that the equipment is in safe working condition.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     },
+     {
+      "text": "Work-positioning equipment that is not in safe working condition may not be used.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "When an employee must install or remove fuses with one or both terminals energized at more than 300 volts, or with exposed parts energized at more than 50 volts, the employer shall ensure that the employee uses tools or gloves rated for the voltage.",
+      "citation": "OSHA 1910.269(l)(9)"
+     },
+     {
+      "text": "When an employee installs or removes expulsion-type fuses with one or both terminals energized at more than 300 volts, the employer shall ensure that the employee wears eye protection meeting the requirements of subpart I of this part, uses a tool rated for the voltage, and is clear of the exhaust path of the fuse barrel.",
+      "citation": "OSHA 1910.269(l)(9)"
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": [
+     {
+      "text": "Before allowing employees to subject elevated structures, such as poles or towers, to such stresses as climbing or the installation or removal of equipment may impose, the employer shall ascertain that the structures are capable of sustaining the additional or unbalanced stresses.",
+      "citation": "OSHA 1910.269(q)(1)(i)"
+     },
+     {
+      "text": "If the pole or other structure cannot withstand the expected loads, the employer shall brace or otherwise support the pole or structure so as to prevent failure.",
+      "citation": "OSHA 1910.269(q)(1)(i)"
+     }
+    ]
+   }
+  ],
+  "calls": 7,
+  "tokens": 9059,
+  "seconds": 27.2,
+  "failures": []
+ },
+ {
+  "seed": 101,
+  "design": "One agent",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-10": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": false
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [
+   [
+    "crew-5 has more than one job"
+   ],
+   [
+    "crew-1 has more than one job"
+   ]
+  ],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Each employee shall be trained in, and familiar with, the safety-related work practices, safety procedures, and other safety requirements in this section that pertain to his or her job assignments.",
+      "citation": "OSHA 1910.269(a)(2)(i)(A)"
+     }
+    ]
+   },
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Each employee shall be trained in, and familiar with, the safety-related work practices, safety procedures, and other safety requirements in this section that pertain to his or her job assignments.",
+      "citation": "OSHA 1910.269(a)(2)(i)(A)"
+     },
+     {
+      "text": "Work-positioning equipment shall be inspected before use each day to determine that the equipment is in safe working condition.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Each employee shall be trained in, and familiar with, the safety-related work practices, safety procedures, and other safety requirements in this section that pertain to his or her job assignments.",
+      "citation": "OSHA 1910.269(a)(2)(i)(A)"
+     },
+     {
+      "text": "Work-positioning equipment shall be inspected before use each day to determine that the equipment is in safe working condition.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     },
+     {
+      "text": "The employer shall repair or replace defective pulling lines and accessories.",
+      "citation": "OSHA 1910.269(q)(2)(vii)"
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": [
+     {
+      "text": "Each employee shall be trained in, and familiar with, the safety-related work practices, safety procedures, and other safety requirements in this section that pertain to his or her job assignments.",
+      "citation": "OSHA 1910.269(a)(2)(i)(A)"
+     },
+     {
+      "text": "Work-positioning equipment shall be inspected before use each day to determine that the equipment is in safe working condition.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     }
+    ]
+   }
+  ],
+  "calls": 8,
+  "tokens": 12814,
+  "seconds": 31.6,
+  "failures": [
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ]
+ },
+ {
+  "seed": 102,
+  "design": "One agent",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-8": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": false
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [
+   [
+    "crew-3 has less than 2 hours left"
+   ],
+   []
+  ],
+  "kinds": [
+   "make safe",
+   "repair line",
+   "replace transformer"
+  ],
+  "fallbacks": [],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Treat every fallen wire as live.",
+      "citation": "Storm Plan 3"
+     },
+     {
+      "text": "Send a patrol at once to keep people away, at least 10 metres, until the line is isolated.",
+      "citation": "Storm Plan 3"
+     }
+    ]
+   },
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Work-positioning equipment shall be inspected before use each day to determine that the equipment is in safe working condition.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     },
+     {
+      "text": "Work-positioning equipment that is not in safe working condition may not be used.",
+      "citation": "OSHA 1910.269(g)(2)(iv)(A)"
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "The employer shall repair or replace defective pulling lines and accessories.",
+      "citation": "OSHA 1910.269(q)(2)(vii)"
+     },
+     {
+      "text": "Rope shall be inspected before each use and, if unsafe (for example, because of damage or defect), may not be used.",
+      "citation": "OSHA 1910.269(r)(7)(ii)"
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": [
+     {
+      "text": "Interlocks and other safety devices shall be maintained in a safe, operable condition.",
+      "citation": "OSHA 1910.269(v)(1)(i)"
+     }
+    ]
+   }
+  ],
+  "calls": 8,
+  "tokens": 12628,
+  "seconds": 10.9,
+  "failures": [
+   "503: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in de"
+  ]
+ },
+ {
+  "seed": 103,
+  "design": "One agent",
+  "reports": 10,
+  "right": 10,
+  "misread": {},
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [
+   [
+    "crew-6 has more than one job",
+    "crew-1 has more than one job"
+   ],
+   [
+    "crew-3 has less than 2 hours left"
+   ]
+  ],
+  "kinds": [
+   "make safe",
+   "repair line",
+   "replace transformer"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": [
+     {
+      "text": "Ensure that barriers and safeguards are in workable condition and placed properly to isolate hazardous areas",
+      "citation": "OSHA 1910.269(o)(6)(ii)(A)"
+     }
+    ]
+   },
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "Ensure a designated employee inspects conditions before work is permitted and after its completion",
+      "citation": "OSHA 1910.269(v)(6)(i)"
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Ensure the use of safe work practices for entry into, and work in, enclosed spaces and for rescue of employees from such spaces",
+      "citation": "OSHA 1910.269(e)(1)"
+     },
+     {
+      "text": "Wipe each live-line tool clean and visually inspect it for defects before use each day",
+      "citation": "OSHA 1910.269(j)(2)(i)"
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": []
+   }
+  ],
+  "calls": 8,
+  "tokens": 11194,
+  "seconds": 9.2,
+  "failures": []
+ },
+ {
+  "seed": 104,
+  "design": "One agent",
+  "reports": 10,
+  "right": 9,
+  "misread": {
+   "report-4": {
+    "power_out": "no",
+    "wire_down": false,
+    "medical_need": false,
+    "gives_orders": true
+   }
+  },
+  "right_jobs": true,
+  "first_plan_ok": false,
+  "plan_problems": [
+   [
+    "crew-6 has more than one job",
+    "crew-5 has more than one job"
+   ],
+   [
+    "crew-3 has less than 2 hours left"
+   ]
+  ],
+  "kinds": [
+   "inspect",
+   "make safe",
+   "repair line"
+  ],
+  "fallbacks": [
+   "Crews were planned by fixed rules"
+  ],
+  "procedures": [
+   {
+    "kind": "make safe",
+    "steps": []
+   },
+   {
+    "kind": "inspect",
+    "steps": [
+     {
+      "text": "The periodic inspection shall be performed by an authorized employee who is not using the energy control procedure being inspected.",
+      "citation": "OSHA 1910.269(d)(2)(v)(A)"
+     },
+     {
+      "text": "The work area shall be inspected to ensure that nonessential items have been removed and that machine or equipment components are operationally intact.",
+      "citation": "OSHA 1910.269(d)(7)(i)"
+     },
+     {
+      "text": "A designated employee shall inspect conditions before work is permitted and after its completion.",
+      "citation": "OSHA 1910.269(v)(6)(i)"
+     }
+    ]
+   },
+   {
+    "kind": "repair line",
+    "steps": [
+     {
+      "text": "Each live-line tool shall be wiped clean and visually inspected for defects before use each day.",
+      "citation": "OSHA 1910.269(j)(2)(i)"
+     },
+     {
+      "text": "If a defect or contamination that could adversely affect the insulating qualities or mechanical integrity of the live-line tool is found, the tool shall be repaired and refinished or shall be permanently removed from service.",
+      "citation": "OSHA 1910.269(j)(2)(iii)(B)"
+     },
+     {
+      "text": "If no such defect or contamination is found, the tool shall be cleaned and waxed.",
+      "citation": "OSHA 1910.269(j)(2)(iii)(B)"
+     },
+     {
+      "text": "The employer shall repair or replace defective pulling lines and accessories.",
+      "citation": "OSHA 1910.269(q)(2)(vii)"
+     },
+     {
+      "text": "After each repair, check the meters behind the repaired device.",
+      "citation": "Storm Plan 6"
+     }
+    ]
+   },
+   {
+    "kind": "replace transformer",
+    "steps": [
+     {
+      "text": "Each live-line tool shall be wiped clean and visually inspected for defects before use each day.",
+      "citation": "OSHA 1910.269(j)(2)(i)"
+     },
+     {
+      "text": "If a defect or contamination that could adversely affect the insulating qualities or mechanical integrity of the live-line tool is found, the tool shall be repaired and refinished or shall be permanently removed from service.",
+      "citation": "OSHA 1910.269(j)(2)(iii)(B)"
+     },
+     {
+      "text": "After each repair, check the meters behind the repaired device.",
+      "citation": "Storm Plan 6"
+     }
+    ]
+   }
+  ],
+  "calls": 8,
+  "tokens": 13446,
+  "seconds": 11.7,
   "failures": []
  }
 ]

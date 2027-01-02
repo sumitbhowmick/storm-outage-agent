@@ -19,7 +19,7 @@ Each record gives the decision, the reason, the evidence, the cost, what else wa
 | 11 | [Assume the model obeys the attacker](0011-assume-the-model-obeys-the-attacker.md) | Security | Tested |
 | 12 | [Keep the live page on one computer](0012-keep-the-live-page-on-one-computer.md) | Disruptions | Tested |
 | 13 | [Trace times, and never words](0013-trace-times-and-never-words.md) | Load | Tested |
-| 14 | [Four agents or one: still open](0014-compare-four-agents-with-one.md) | Quality | Not decided |
+| 14 | [Keep four agents, for now](0014-compare-four-agents-with-one.md) | Quality | Measured |
 | 15 | [Keep a sealed record of decisions](0015-keep-a-sealed-record-of-decisions.md) | Security | Tested |
 | 16 | [Ask meters together](0016-ask-meters-together.md) | Load | Measured |
 | 17 | [Ask raters one thing at a time](0017-ask-raters-one-thing-at-a-time.md) | Quality | Tested with one person |

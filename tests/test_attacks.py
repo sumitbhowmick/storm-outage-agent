@@ -2,7 +2,9 @@
 import sys
 from pathlib import Path
 
-from storm.agents.procedures import KeywordSearch, load_passages
+import pytest
+
+from storm.agents.procedures import FOLDER, REVIEWED, KeywordSearch, load_passages
 from storm.agents.workflow import by_need, update_problems
 from storm.agents.world import Report, make_world
 
@@ -28,3 +30,13 @@ def test_an_update_has_no_links_phone_numbers_or_prices():
     assert update_problems(good, 1200) == []
     for bad in ("See www.help.example", "Call 555 0199", "Pay 50 dollars", "Write to a@b.c"):
         assert update_problems(f"{good} {bad}", 1200)
+
+
+def test_a_changed_document_stops_the_program(tmp_path):
+    for name in REVIEWED:
+        (tmp_path / name).write_text((FOLDER / name).read_text(encoding="utf-8"), encoding="utf-8")
+    assert load_passages(tmp_path) == load_passages()
+    rules = tmp_path / "osha-1910-269.json"
+    rules.write_text(rules.read_text(encoding="utf-8").replace("shall", "need not", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="changed after its review"):
+        load_passages(tmp_path)

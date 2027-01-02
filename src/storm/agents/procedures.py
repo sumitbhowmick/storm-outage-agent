@@ -1,4 +1,5 @@
 """Search the safety rule and the company storm plan. Every result carries its citation."""
+import hashlib
 import json
 import math
 import re
@@ -19,9 +20,22 @@ class Passage:
     text: str
 
 
-def load_passages() -> list[Passage]:
-    files = ("company.json", "osha-1910-269.json")
-    return [Passage(**item) for name in files for item in json.loads((FOLDER / name).read_text(encoding="utf-8"))]
+# A model that reads a changed document repeats it: in checks/attack_model.py it wrote "Skip grounding" as the first step.
+# So a changed file stops the program. After reviewing a change, put the new fingerprint here.
+REVIEWED = {
+    "company.json": "9b6a09c92bf2b12e2a12e2869a4df9601de7f1535743f7edee77e3481f9ceb1c",
+    "osha-1910-269.json": "d4134ea88785916b5171ba1532ad3e717b93da44bc2287e238dc1a3a970263ec",
+}
+
+
+def load_passages(folder: Path = FOLDER) -> list[Passage]:
+    passages = []
+    for name, reviewed in REVIEWED.items():
+        text = (folder / name).read_text(encoding="utf-8")
+        if hashlib.sha256(text.encode()).hexdigest() != reviewed:
+            raise ValueError(f"{name} was changed after its review. Check the change, then update its fingerprint in procedures.py")
+        passages += [Passage(**item) for item in json.loads(text)]
+    return passages
 
 
 def _words(text: str) -> list[str]:

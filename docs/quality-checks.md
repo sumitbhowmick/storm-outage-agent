@@ -91,27 +91,34 @@ All three misread reports were harmless messages marked as giving orders, so a p
 
 [One agent](../src/storm/agents/single.py) can do the whole job in one conversation, with the same tools and the same rules in code. `checks/compare_designs.py` runs both on the same storms. It measures reading, planning, sources, model calls, tokens and time. A different model judges the sources, so that no agent marks its own work.
 
-### First round, not the final result
-
-Four storms on Gemini 3.5 Flash-Lite, with 10 written reports each. The free daily limit stopped the fifth.
+Five storms on Gemini 3.5 Flash-Lite, with 10 written reports each, on 2 January:
 
 | Measure | Four agents | One agent |
 |---|---|---|
-| Reports read fully right | 36 of 40 | 39 of 40 |
-| Storms with the right job list | 4 of 4 | 4 of 4 |
-| First plan followed every rule | 2 of 4 | 0 of 4 |
-| Fixed rules had to take over | 2 of 4 | 3 of 4 |
-| Kinds of job with at least one safety step | 12 of 12 | 3 of 12 |
-| Safety steps whose source fits, by the AI judge (3 storms) | 21 of 22 | 7 of 7 |
-| Model calls per storm | 20.5 | 6.5 |
-| Tokens per storm | 8,808 | 10,424 |
-| Model seconds per storm, added up | 46.9 | 18.3 |
+| Reports read fully right | 45 of 50 | 47 of 50 |
+| Storms with the right job list | 5 of 5 | 5 of 5 |
+| First plan followed every rule | 2 of 5 | 1 of 5 |
+| Fixed rules had to take over the plan | 1 of 5 | 3 of 5 |
+| Kinds of job with at least one safety step | 15 of 15 | 13 of 15 |
+| Model calls per storm | 20.6 | 7.8 |
+| Tokens per storm | 9,002 | 11,828 |
+| Model seconds per storm, added up | 45.1 | 18.1 |
 
-**Don't pick a winner from this table.** It exposed two faults in my code, and both are now fixed:
+**What it shows**
 
-- **Good plans were rejected for their form.** When I looked at one rejected plan, every choice in it was right. The model had written "waiting" where a crew's name belongs. This may explain most of the rejected plans in both columns.
-- **The single agent was treated unfairly.** When its plan was sent back and it returned only a corrected plan, my code threw away the safety steps it had given before.
+- **One agent is cheaper in calls and time.** It needs about a third of the calls. On the free tier the limit is calls, not tokens.
+- **Four agents gave more usable results.** Their plans needed the fixed rules less often, and no kind of job was left without a safety step.
+- **Reading is equal.** A difference of 2 in 50 can be chance.
+- **The best idea may be a mix.** One agent read all 10 reports in one call, just as well. Half of the four agents' calls are for reading, one report at a time. Reading together could save most of them. But then a hostile message sits beside the others, so it needs an attack test first.
 
-The second round will run on the fixed code. The raw results of the first are in [designs-first-round.json](../checks/results/designs-first-round.json).
+**What it doesn't show:** five storms are few, and the plan results can still turn. The AI judge hasn't compared the sources yet, because its free calls ran out. The raw results are in [designs.json](../checks/results/designs.json).
 
-What already seems likely: one agent reads reports at least as well, with a third of the calls. Four storms are too few to be sure.
+### My own code distorted the comparison three times
+
+| Round | What went wrong |
+|---|---|
+| [First](../checks/results/designs-first-round.json) | When it corrected only its plan, my code threw away its safety steps |
+| First | Good plans were rejected for their form, in both designs |
+| [Second](../checks/results/designs-one-agent-without-memory.json) | It couldn't see its own earlier moves. It read the reports six times and never got further: 0 of 15 kinds of job had a safety step |
+
+The second round looked like a clear win for the four agents. What gave it away was that it made exactly 6 calls in every storm. I then read its moves one by one.

@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import random
+import random
 import tempfile
 from datetime import UTC, datetime
 from dataclasses import replace
@@ -107,13 +108,21 @@ def run_one(design, world, truth, model, tools, folder, seed):
     }
 
 
-def judge_run(run, judge, text_of):
-    """Let a separate model judge the sources. Returns False if it was not available."""
-    steps = [step | {"kind": item["kind"]} for item in run["procedures"] for step in item["steps"]]
-    fits = check_many(judge, steps, text_of) if steps else []  # one call, because the judge's free limit is 20 calls a day
-    if fits is None:
-        return False
-    run["judged"] = fits
+def judge_all(runs, judge, text_of) -> bool:
+    """Let a separate model judge every source, in one mixed list, so that it can't see which design wrote a step.
+
+    One or two calls for everything, because the judge's free limit is 20 calls a day and failed tries count too.
+    """
+    listed = [(run, step | {"kind": item["kind"]}) for run in runs for item in run["procedures"] for step in item["steps"]]
+    random.Random(1).shuffle(listed)
+    judged = []
+    for start in range(0, len(listed), 60):
+        fits = check_many(judge, [step for _, step in listed[start : start + 60]], text_of)
+        if fits is None:
+            return False
+        judged += fits
+    for run in runs:
+        run["judged"] = [fit for (owner, _), fit in zip(listed, judged) if owner is run]
     return True
 
 
@@ -144,7 +153,7 @@ def main():
     load_dotenv(ROOT / ".env")
     if options.gemini:
         model = Gemini(os.environ["GEMINI_API_KEY"])
-        judge = Gemini(os.environ["GEMINI_API_KEY"], JUDGE_MODEL, calls_per_minute=5, timeout_seconds=90)
+        judge = Gemini(os.environ["GEMINI_API_KEY"], JUDGE_MODEL, calls_per_minute=5, timeout_seconds=240, tries=1)
         runs = json.loads(RESULTS.read_text(encoding="utf-8")) if RESULTS.exists() else []
     else:
         model, judge, runs = StandIn(), StandIn(), []
@@ -175,12 +184,11 @@ def main():
                 runs.append(run)
                 keep()
                 print(f"storm {seed}, {design}: {run['right']} of {run['reports']} reports right, {run['calls']} calls", flush=True)
-    for run in runs:
-        if "judged" not in run:
-            if not judge_run(run, judge, text_of):
-                print(f"The judge was not available: {getattr(judge, 'failures', ['?'])[-1][:700]}", flush=True)
-                break
+    if any("judged" not in run for run in runs):
+        if judge_all(runs, judge, text_of):
             keep()
+        else:
+            print(f"The judge was not available: {getattr(judge, 'failures', ['?'])[-1][:700]}", flush=True)
     print()
     table(runs, model.model if options.gemini else "stand-in, so quality figures mean nothing")
     designs = compared_designs(runs)

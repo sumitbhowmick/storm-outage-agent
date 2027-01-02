@@ -75,7 +75,7 @@ Each arrow from a less trusted place to a more trusted one has a check in code.
 
 **3. Wait for the model or go on without it?** A strong model call is worth some waiting, but a storm isn't patient. So each step has a time limit and a simpler fallback, and the dispatcher is told when one was used. The price is that every step had to be built twice.
 
-Whether four agents beat one is [still open](decisions/0014-compare-four-agents-with-one.md).
+Four agents gave more usable results than one in five storms, at almost three times the calls ([decision 14](decisions/0014-compare-four-agents-with-one.md)).
 
 ## What real use would need
 

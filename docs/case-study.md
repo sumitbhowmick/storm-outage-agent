@@ -38,8 +38,8 @@ Everything runs on a synthetic grid with made-up storms. It has never been used 
 ## What is not proven
 
 - No power engineer has reviewed the safety steps.
-- Whether four agents are better than one is still open.
-- Attacks have not been tried on a real model.
+- Four agents gave more usable plans than one in five storms, at almost three times the calls. That is a small sample.
+- A real model still obeys some attacks: 5 of 38 by message. A sentence planted in a safety document worked in 3 of 4 tries, so changed documents now stop the program.
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.
 
 More: [architecture](architecture.md), [decisions](decisions/README.md), [journal](journal.md), [risks](risks.md).

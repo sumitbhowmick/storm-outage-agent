@@ -223,6 +223,7 @@ The searches that the model writes found the right rule in 22 of 26 cases. Plain
 
 ## Still weak or unproven
 
+- Nothing checks whether a safety step is missing. In the recorded storm, the steps for a line repair leave out grounding.
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.
 - Simulated customers always answer, and always tell the truth.
 - No power engineer has reviewed the safety steps, and only one other person has rated sources, on 16 cases.

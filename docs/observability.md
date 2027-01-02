@@ -73,4 +73,22 @@ It shows how many reports were read right, whether the right rule was found, fal
 - **A tool call costs more than the tool's work.** Listing crews takes 1 ms inside the tool and 9 ms in all, because each call opens a new MCP connection. Next to about a second for each model call, this isn't worth changing yet.
 - **Recording is cheap:** about 0.16 seconds for a storm with 10 faults.
 
-These runs used a stand-in for the AI model. The real model comes next.
+These runs used a stand-in for the AI model.
+
+### A whole storm on the real model
+
+Recorded on 2 January with Gemini 3.5 Flash-Lite: 5 faults, 28 written reports, 8 jobs, and one repair that failed on purpose. It ran from the first alert until every job was closed. [Play it](https://sumitbhowmick.github.io/storm-outage-agent/).
+
+| Agent | Calls | Tokens in | Tokens out |
+|---|---|---|---|
+| Report reader | 28 | 2,722 | 1,309 |
+| Procedure finder | 8 | 4,815 | 802 |
+| Crew planner | 5 | 1,983 | 733 |
+| Source checker | 4 | 1,661 | 443 |
+| Update writer | 4 | 367 | 205 |
+| **Together** | **49** | **11,548** | **3,492** |
+
+- **The limit on calls decides the speed.** 49 calls at 12 a minute take at least 4 minutes. A call itself takes about a second.
+- **Reading makes 57% of the calls,** one for each message. Reading several together is the first thing to try.
+- **All 8 jobs were closed, and no call failed.** With 500 free calls a day, that is about 10 such storms.
+- **The safety steps are true, but not complete.** For the line repair, the model wrote three steps with fitting sources. None of them says to ground the line, which the rules require. The source check can't notice what is missing.

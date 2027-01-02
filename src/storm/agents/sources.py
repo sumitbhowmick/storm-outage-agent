@@ -13,6 +13,20 @@ JOBS = {
 }
 
 
+# Steps that no repair may leave out. A person wrote them, so they don't depend on what a model finds or forgets.
+DEAD_LINE = [
+    {"text": "If you work on the line as dead: wait for the system operator's clearance, then test that there is no voltage.", "citation": "OSHA 1910.269(m)(3)(vi)"},
+    {"text": "Fit protective grounds after the test, and before the work starts.", "citation": "OSHA 1910.269(m)(3)(vii)"},
+]
+ALWAYS = {"repair line": DEAD_LINE, "replace transformer": DEAD_LINE}
+
+
+def with_essentials(kind: str, steps: list[dict], text_of: dict[str, str]) -> list[dict]:
+    """Put the steps that must never be missing first, and drop a model's step that only repeats one of their rules."""
+    fixed = [step | {"source": text_of[step["citation"]], "always": True} for step in ALWAYS.get(kind, [])]
+    return fixed + [step for step in steps if step["citation"] not in {f["citation"] for f in fixed}]
+
+
 def check_sources(model: Model, kind: str, steps: list[dict], passages: dict[str, str], prompt: str = SOURCE_CHECKER) -> list[bool] | None:
     """Return one decision per step, or None if the check could not be made."""
     return check_many(model, [step | {"kind": kind} for step in steps], passages, prompt)

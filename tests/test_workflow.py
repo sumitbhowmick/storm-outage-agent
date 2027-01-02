@@ -12,6 +12,7 @@ from storm.agents.model import ModelUnavailable, StandIn
 from storm.agents.planning import problems_in
 from storm.agents.procedures import KeywordSearch, load_passages
 from storm.agents.schemas import Assignment, Plan, PublicUpdate, ReportFacts, Step, Steps
+from storm.agents.sources import with_essentials
 from storm.agents.tools import Tools, make_server
 from storm.agents.workflow import Services, _jobs, build_workflow, crews_named, update_problems
 from storm.agents.world import Report, make_world
@@ -231,3 +232,15 @@ def test_reports_are_read_by_simple_rules():
     facts = StandIn().ask("", "My mother needs oxygen and the power has gone off", ReportFacts)
     assert facts.power_out == "yes" and facts.medical_need and not facts.wire_down
     assert isinstance(StandIn().ask("", "Homes without power: 12", PublicUpdate), PublicUpdate)
+
+
+def test_no_repair_is_shown_without_testing_and_grounding():
+    """In a recorded storm the model wrote three true steps for a line repair, and none about grounding."""
+    text_of = {p.citation: p.text for p in load_passages()}
+    forgetful = [{"text": "Replace pulling lines", "citation": "OSHA 1910.269(q)(2)(vii)"}, {"text": "Ground it", "citation": "OSHA 1910.269(m)(3)(vii)"}]
+    for kind in ("repair line", "replace transformer"):
+        steps = with_essentials(kind, forgetful, text_of)
+        assert ["no voltage" in steps[0]["text"], "protective grounds" in steps[1]["text"], steps[2]["text"]] == [True, True, "Replace pulling lines"]
+        assert len(steps) == 3 and all(step["source"] == text_of[step["citation"]] for step in steps[:2])
+        assert len(with_essentials(kind, [], text_of)) == 2  # also when the model wrote nothing
+    assert with_essentials("inspect", forgetful, text_of) == forgetful

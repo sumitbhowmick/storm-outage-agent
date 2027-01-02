@@ -18,7 +18,8 @@ from storm.agents.field import has_power
 from storm.agents.model import Model, ModelUnavailable, StandIn
 from storm.agents.planning import Job, can_take, describe, make_jobs, plan_by_rules, problems_in
 from storm.agents.schemas import ChangeRequest, Plan, PublicUpdate, ReportFacts, SearchQuestions, Steps
-from storm.agents.sources import JOBS, check_sources
+from storm.agents.procedures import load_passages
+from storm.agents.sources import JOBS, check_sources, with_essentials
 from storm.agents.tools import Tools
 from storm.agents.world import World
 from storm.finder import Suspect, find_by_checking
@@ -59,6 +60,7 @@ class Services:
 
 def build_workflow(services: Services, checkpointer):
     world, model, tools, settings = services.world, services.model, services.tools, services.settings
+    text_of = {passage.citation: passage.text for passage in load_passages()}
     with span("settings", **settings.for_trace()):
         pass  # this leaves the settings in the recording
 
@@ -149,7 +151,10 @@ def build_workflow(services: Services, checkpointer):
             fallbacks.append(f"Showing the rules for '{kind}' without a summary")
             steps = [{"text": text, "citation": citation, "source": text} for citation, text in list(passages.items())[:3]]
             events.append(event("Procedure finder", f"{kind}: no usable summary, so the rules themselves are shown"))
-        return {"procedures": [{"kind": kind, "steps": steps}], "fallbacks": fallbacks, "events": events}
+        complete = with_essentials(kind, steps, text_of)
+        if added := sum(step.get("always", False) for step in complete):
+            events.append(event("Step check", f"{kind}: put {count(added, 'step')} first that no such job may leave out"))
+        return {"procedures": [{"kind": kind, "steps": complete}], "fallbacks": fallbacks, "events": events}
 
     def plan_crews(state: State):
         busy = services.log.active(state["storm"]) if state.get("keep") else {}

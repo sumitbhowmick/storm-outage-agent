@@ -100,7 +100,7 @@ def run_one(design, world, truth, model, tools, folder, seed):
         "plan_problems": result.get("all_plan_problems", []),
         "kinds": sorted({job["task"] for job in result["jobs"]}),
         "fallbacks": list(result.get("fallbacks", [])),
-        "procedures": [{"kind": item["kind"], "steps": item["steps"]} for item in result["procedures"]],
+        "procedures": [{"kind": item["kind"], "steps": [s for s in item["steps"] if not s.get("always")]} for item in result["procedures"]],  # only what the model wrote
         "calls": counting.calls,
         "tokens": sum(call["tokens_in"] + call["tokens_out"] for call in used),
         "seconds": round(sum(call["seconds"] for call in used), 1),

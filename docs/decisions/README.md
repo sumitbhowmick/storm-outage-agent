@@ -27,6 +27,6 @@ Each record gives the decision, the reason, the evidence, the cost, what else wa
 | 19 | [Close a job only when the power is back](0019-close-a-job-only-when-the-power-is-back.md) | Whole storm | Measured in simulation |
 | 20 | [Let line crews inspect when no patrol is free](0020-let-line-crews-inspect.md) | Whole storm | Measured |
 | 21 | [Tell the story in the code's own words](0021-tell-the-story-in-the-codes-own-words.md) | Seeing and tuning | Tested |
-| 22 | [Keep the trace in an open standard](0022-keep-the-trace-in-an-open-standard.md) | Seeing and tuning | Compared on paper, sending tested |
+| 22 | [Keep the trace in an open standard](0022-keep-the-trace-in-an-open-standard.md) | Seeing and tuning | Tested |
 | 23 | [Tune in one file, and record the settings](0023-tune-in-one-file-and-record-the-settings.md) | Seeing and tuning | Measured with a stand-in |
 | 24 | [Publish a recording, and not the program](0024-publish-a-recording-and-not-the-program.md) | Whole storm | Tested |

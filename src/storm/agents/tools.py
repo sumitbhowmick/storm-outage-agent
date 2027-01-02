@@ -54,14 +54,14 @@ class Tools:
                 return await client.call_tool(name, arguments)
 
         about = {"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}
-        with span(f"tool {name}", words={"input": json.dumps(arguments)}, **about) as current:
+        with span(f"tool {name}", words={"arguments": json.dumps(arguments)}, **about) as current:
             result = asyncio.run(run())
             if result.is_error:  # inside the span, or a refused call would look like a success
                 raise ValueError(result.content[0].text)
             answer = result.structured_content["result"]
             text = json.dumps(answer)
             current.set_attribute("characters", len(text))
-            keep_words(current, output=text)
+            keep_words(current, result=text)
             return answer
 
 

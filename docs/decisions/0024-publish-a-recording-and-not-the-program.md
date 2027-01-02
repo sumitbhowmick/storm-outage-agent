@@ -12,7 +12,7 @@ A running program would need a server, a sign-in and a model key, and strangers 
 
 ## Evidence
 
-Played in Chrome at desktop and phone size: 376 dark homes at the start and none at the end, with no errors. A [test](../../tests/test_recording.py) checks that no crew is sent before the first approval and that the published recording is complete.
+Played in Chrome at desktop and phone size: 376 dark homes at the start and none at the end, with no errors. The [public page](https://sumitbhowmick.github.io/storm-outage-agent/) was then played from start to end at its own address. A [test](../../tests/test_recording.py) checks that no crew is sent before the first approval and that the published recording is complete.
 
 ## Cost
 

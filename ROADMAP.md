@@ -39,7 +39,7 @@ A single-agent version will run on the same test cases, and the comparison of qu
 - [x] **Whole storm:** crews report back, meters confirm each repair, and hidden faults appear
 - [x] **See and tune:** every call traced, settings in one file, and two settings compared
 - [x] **Load benchmark:** quality, delay and cost as the storm grows, using k6
-- [ ] **Public replay:** a recorded storm that anyone can play in a browser
+- [x] **Public replay:** [a recorded storm](https://sumitbhowmick.github.io/storm-outage-agent/) that anyone can play in a browser
 - [x] **Reference architecture:** design, decision records and risk register
 
 ## Disruption scenarios

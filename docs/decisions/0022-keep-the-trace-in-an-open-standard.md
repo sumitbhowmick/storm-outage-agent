@@ -1,6 +1,6 @@
 # 22. Keep the trace in an open standard, and make the viewer optional
 
-**Evidence:** Compared on paper, sending tested
+**Evidence:** Tested with Phoenix, others compared on paper
 
 ## Decision
 
@@ -25,9 +25,11 @@ What I found in January 2027. Prices and licences change, so check them.
 
 A [test](../../tests/test_trace.py) receives a trace over the standard protocol. Recording adds about 0.16 seconds to a storm with 10 faults, which makes 216 entries.
 
+Phoenix 23.3.0 was tried on 2 January 2027 with three made-up storms. All 135 of our entries in the first storm arrived, and the 57 from a library stayed here as intended. Phoenix had connections only inside the computer, and its page loaded nothing from elsewhere. [What each is better at](../observability.md#with-graphs-and-history).
+
 ## Cost
 
-Our tables have no graphs or history. Phoenix has not been run with this project yet, so its fit is a judgement from its documentation.
+Our tables have no graphs or history. Phoenix has them, needs 439 MB of memory, and installs more than 140 packages. So it runs apart from the project and is not one of its dependencies.
 
 ## Also considered
 
@@ -36,6 +38,8 @@ The table above.
 ## Learned
 
 The first version looked complete and was wrong in three ways: a refused tool call counted as a success, waiting for the limit counted as the model's time, and parallel steps lost lines in the file. I found the lost lines only because the page said 28 and the file said 27. So compare two independent counts.
+
+The open standard was less ready than I thought. Phoenix showed one storm as 64 unrelated pieces, because steps that ran in parallel didn't know their storm, and prompts were saved under names of my own. Every entry now carries the storm's name, and words use the standard names. Following a standard is only proven when another tool reads it.
 
 ## Look again if
 

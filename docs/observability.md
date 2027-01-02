@@ -24,12 +24,31 @@ The live page shows a timeline of what each agent did, and a table for each agen
 
 "Answer used" is stricter than "no error". If an agent answers but code rejects the plan, or a fallback takes over, it doesn't count.
 
-**To see graphs,** the same trace can go to a tool such as [Phoenix](https://github.com/Arize-ai/phoenix), which runs on your computer and is free. This has not been tried with this project yet:
+### With graphs and history
+
+[Phoenix](https://github.com/Arize-ai/phoenix) is a free viewer that runs on your computer, without an account. Start it in one terminal, and a storm in another:
 
 ```
-uv sync --extra observe
-uv run python -m storm.agents.live --stand-in --send-to http://localhost:6006/v1/traces
+uv run --no-project --python 3.11 --env-file phoenix.env --with arize-phoenix==23.3.0 phoenix serve
 ```
+
+```
+uv run --extra observe python -m storm.agents.live --stand-in --words --send-to http://localhost:6006/v1/traces
+```
+
+Then open http://localhost:6006. *Sessions* lists the storms. To find one agent's work, go to *Spans* and filter with `name == 'step find_procedure'`. Leave out `--words` if the prompts and answers should not be stored.
+
+[phoenix.env](../phoenix.env) keeps Phoenix on your computer, turns off its usage reports and its own requests to the internet, and saves the storms in the folder `.phoenix`. Delete that folder to remove everything.
+
+| Question | Our tables | Phoenix |
+|---|---|---|
+| What exactly did one agent ask and get? | A long list in the terminal | **Better:** a tree of calls, with every word |
+| How do storms of different days compare? | The last recording only | **Better:** it keeps them all, with charts |
+| How often was an agent's answer used? | **Better:** it knows when code refused an answer | It shows only errors. The result is there as the field `outcome` |
+| How long did we wait for the model's limit? | **Better:** counted apart | Only a field on each call |
+| What does it need? | Nothing | 439 MB of memory and about 20 seconds to start |
+
+So use the tables for a quick look, and Phoenix to find out why something went wrong.
 
 ## Tune it
 

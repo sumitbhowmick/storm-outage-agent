@@ -173,12 +173,25 @@ All phases so far were built on 1 January 2027, so "over time" means the order o
 |---|---|---|---|
 | The draft said that the program continues after a crash. That is true for the terminal version only | Comparing each claim with the code | The text says that the live page starts a new storm | Check claims about failure most of all, because nobody sees them in a demo |
 
+## Phase 12: a public page and a trace viewer
+
+**Goal:** let anyone play the storm, and check that the trace is useful in someone else's tool.
+
+**Decisions:** [publish a recording](decisions/0024-publish-a-recording-and-not-the-program.md) is now done, and [keep the trace in an open standard](decisions/0022-keep-the-trace-in-an-open-standard.md) is now tested with Phoenix.
+
+**Evidence:** the [public page](https://sumitbhowmick.github.io/storm-outage-agent/) plays from 376 dark homes to none. All 135 entries of a storm arrived in Phoenix. [What Phoenix and our tables are good at](observability.md#with-graphs-and-history).
+
+| What went wrong | How it was found | What changed | Lesson |
+|---|---|---|---|
+| One storm looked like 64 unrelated pieces | Opening the trace in Phoenix | Every entry names its storm. The steps that read reports in parallel had no name at all | Let another tool read your data before you call it standard |
+| Prompts and answers were missing from Phoenix's columns | The same look | They use the standard names now, and not my own | The same |
+| The first command to start Phoenix in my guide didn't work | Running it exactly as a reader would | Another command, tested | Run every command that you publish |
+| The page might not have been published, because GitHub's own flag still said that pages were off | Reading the flag after turning pages on | The check for that flag is gone | A safety check can also block the real thing |
+
 ## Still weak or unproven
 
 - A storm with 15 faults needs about 25 approvals, which is too many for one person.
 - Simulated customers always answer, and always tell the truth.
-- No trace viewer has been tried with this project yet.
-
 - No power engineer has reviewed the safety steps, and only one other person has rated sources, on 16 cases.
 - The Azure setup has never been deployed.
 - The same author wrote the test cases and the expected answers.

@@ -14,6 +14,7 @@ import sys
 import threading
 from collections import defaultdict
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from statistics import median
 from urllib.parse import urlsplit
@@ -28,7 +29,16 @@ from opentelemetry.trace import Status, StatusCode
 RECORDING = Path(__file__).parents[2] / "trace.jsonl"
 AGENT, TOOL = "gen_ai.agent.name", "gen_ai.tool.name"
 TOKENS_IN, TOKENS_OUT = "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens"
+STORM = "gen_ai.conversation.id"  # groups all steps of one storm, also those before and after a person's approval
 CHARACTERS_A_TOKEN = 4  # a common estimate for English
+WORDS = {  # the standard names for what was asked and answered
+    "system": "gen_ai.system_instructions",
+    "input": "gen_ai.input.messages",
+    "output": "gen_ai.output.messages",
+    "arguments": "gen_ai.tool.call.arguments",
+    "result": "gen_ai.tool.call.result",
+}
+current_storm: ContextVar[str] = ContextVar("current_storm", default="")
 words_are_kept = False
 
 
@@ -114,12 +124,33 @@ def start_from(options) -> Lines:
 def keep_words(current, **words):
     """Add what was asked or answered, if the recording keeps words."""
     if words_are_kept:
-        current.set_attributes({f"words.{name}": text for name, text in words.items()})
+        current.set_attributes({WORDS[name]: packed(name, text) for name, text in words.items()})
+
+
+def packed(name: str, text: str) -> str:
+    """The standard keeps a model's words as messages with parts, and a tool's words as they are."""
+    part = [{"type": "text", "content": text}]
+    if name == "input":
+        part = [{"role": "user", "parts": part}]
+    elif name == "output":
+        part = [{"role": "assistant", "parts": part, "finish_reason": "stop"}]
+    elif name != "system":
+        return text
+    return json.dumps(part, ensure_ascii=False)
+
+
+def unpacked(name: str, text: str) -> str:
+    if name in ("arguments", "result"):
+        return text
+    first = json.loads(text)[0]
+    return first["content"] if name == "system" else first["parts"][0]["content"]
 
 
 @contextmanager
 def span(name: str, words: dict | None = None, **attributes):
     # Record that a step failed, but not the error text, which may quote a customer.
+    if storm := current_storm.get():
+        attributes[STORM] = storm
     with trace.get_tracer("storm").start_as_current_span(
         name, attributes=attributes, record_exception=False, set_status_on_exception=False
     ) as current:
@@ -238,7 +269,7 @@ def calls(spans: list[dict]) -> str:
         facts += [f"{s[TOKENS_IN]:,} tokens in, {s[TOKENS_OUT]:,} out"] if s.get(TOKENS_IN) else []
         facts += [f"failed: {s.get('error', '')}"] if s["failed"] else []
         lines.append(f"{s['start'] - chosen[0]['start']:7.2f}  {s['agent']}: {s['name']} ({', '.join(facts)})")
-        lines += [f"           {key.removeprefix('words.')}: {value}" for key, value in s.items() if key.startswith("words.")]
+        lines += [f"           {name}: {unpacked(name, s[key])}" for name, key in WORDS.items() if key in s]
     return "\n".join(lines)
 
 

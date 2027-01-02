@@ -56,6 +56,9 @@ def test_each_call_is_traced_to_the_agent_that_made_it(grid, network, tmp_path):
     assert tools["search_procedures", "Procedure finder"]["calls"] == 2 * kinds
     assert tools["list_crews", "Crew planner"]["adds"] > 0
     assert next(s for s in spans if s["name"] == "settings")["settings"] == Settings().version()
+    ours = [s for s in spans if s["name"].startswith(("step ", "agent ", "model ", "tool "))]
+    assert {s.get("gen_ai.conversation.id") for s in ours} == {"traced"}  # parallel steps once had no name, so nothing could group them
+    assert {s["settings"] for s in ours if s["name"].startswith("step ")} == {Settings().version()}
 
 
 def test_words_are_kept_only_when_asked_and_stay_on_this_computer(grid, network, tmp_path):
@@ -69,7 +72,10 @@ def test_words_are_kept_only_when_asked_and_stay_on_this_computer(grid, network,
         _, _, spans = run_a_storm(grid, network, tmp_path, StandIn())
     finally:
         keep_all_words(False)
-    assert message in str(spans) and "power_out" in calls(spans)
+    assert "power_out" in calls(spans)
+    asked = [json.loads(s["gen_ai.input.messages"])[0] for s in spans if s["name"] == "model ReportFacts"]
+    assert any(message in m["parts"][0]["content"] for m in asked)  # the standard's own format, so other tools can show it
+    assert "gen_ai.tool.call.result" in str(spans)
 
 
 def test_a_refused_tool_call_is_a_failure(grid, network):

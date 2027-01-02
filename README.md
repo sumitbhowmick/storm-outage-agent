@@ -8,9 +8,11 @@ An AI system that helps an electricity company respond to a storm, built on a sy
 
 ![A simulated storm on the map, with dark homes and suspected faults](docs/map.png)
 
+**[Play a storm in your browser](https://sumitbhowmick.github.io/storm-outage-agent/)**, from the first alert until every home has power. You approve the crews. Nothing to install.
+
 ## Run it
 
-Without installing anything: [open it in GitHub Codespaces](https://codespaces.new/sumitbhowmick/storm-outage-agent), wait for the setup, and run `uv run python -m storm.agents.live --stand-in`. It uses your own free Codespaces hours.
+To run the program without installing anything: [open it in GitHub Codespaces](https://codespaces.new/sumitbhowmick/storm-outage-agent), wait for the setup, and run `uv run python -m storm.agents.live --stand-in`. It uses your own free Codespaces hours.
 
 On your computer: Needs [uv](https://docs.astral.sh/uv/).
 
@@ -40,7 +42,7 @@ To run a storm through the agents, get a free [Gemini API key](https://aistudio.
 - **Record of decisions and risks:** who approved what and what they saw, in a record that shows later changes. The [risk register](docs/risks.md) lists what is still too dangerous for real use.
 - **Runs elsewhere:** in GitHub Codespaces, in a container, and as [tested but undeployed code for Azure](docs/running-elsewhere.md).
 - **Whole storm:** crews report back, and a job closes only when meters or customers confirm that the power is back. All 219 failed repairs in 80 storms were noticed.
-- **See and tune the agents:** every agent, tool and model call is traced with its result, time, waiting and tokens, and settings can be changed and compared without editing code. [How it works](docs/observability.md).
+- **See and tune the agents:** every agent, tool and model call is traced with its result, time, waiting and tokens, and settings can be changed and compared without editing code. The trace also opens in Phoenix, a free viewer. [How it works](docs/observability.md).
 - **Live view:** watch each step of the workflow beside the map, and approve the plan in the browser.
 
 ![The live view: the storm map, the workflow steps and the jobs](docs/live.png)

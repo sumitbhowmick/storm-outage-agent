@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from functools import wraps
 from typing import Annotated, TypedDict
 
+from langgraph.config import get_config
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send, interrupt
 
@@ -22,7 +23,7 @@ from storm.agents.tools import Tools
 from storm.agents.world import World
 from storm.finder import Suspect, find_by_checking
 from storm.settings import Settings
-from storm.trace import span
+from storm.trace import current_storm, span
 
 class State(TypedDict, total=False):
     storm: str
@@ -318,7 +319,7 @@ def build_workflow(services: Services, checkpointer):
 
     graph = StateGraph(State)
     for node in (triage, read_report, find_faults, find_procedure, plan_crews, approve, read_change, send_crews, write_update, check_report):
-        graph.add_node(node.__name__, traced(node))
+        graph.add_node(node.__name__, traced(node, settings.version()))
     graph.add_conditional_edges(START, begin, ["triage", "plan_crews", "check_report"])
     graph.add_conditional_edges("check_report", after_report, ["find_procedure", "plan_crews", END])
     graph.add_conditional_edges("triage", after_triage, ["read_report", "find_faults"])
@@ -362,11 +363,13 @@ def told(problems: list[str]) -> list[str]:
     return [next((f"It named something that {end}" for end in made_up if p.endswith(end)), p) for p in problems]
 
 
-def traced(node):
+def traced(node, settings: str):
     @wraps(node)
     def run(state: State):
         agent = AGENTS.get(node.__name__)
-        about = {"storm": state.get("storm", "")} | ({"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": agent} if agent else {})
+        about = {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": agent} if agent else {}
+        about["settings"] = settings  # so that storms can be grouped by their settings
+        current_storm.set(get_config()["configurable"]["thread_id"])  # parallel steps get only their own report, not the storm's name
         with span(f"step {node.__name__}", **about) as current:
             result = node(state)
             if agent:

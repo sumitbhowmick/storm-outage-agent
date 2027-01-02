@@ -233,7 +233,7 @@ The searches that the model writes found the right rule in 22 of 26 cases. Plain
 |---|---|---|
 | A prompt can be tuned until it knows the test | 30 new cases that the suggesting model never sees | Keep the exam apart from the practice |
 | Some failures were written by attackers | Code refuses a suggestion that copies a case or loses the protecting sentence | What a system learns from is an input too |
-| The recorded storm had no grounding step for a line repair | [Fixed steps](decisions/0027-write-the-steps-that-must-never-be-missing.md) that are always shown | A check of what was written can't find what is missing |
+| The recorded storm had no grounding step for a line repair | [Fixed steps](decisions/0027-fix-the-steps-that-must-never-be-missing.md) that are always shown | A check of what was written can't find what is missing |
 | My fixed steps first came in the wrong order, and every test passed | Opening the switches comes first, and a test checks the order | Read the output as the crew would |
 | A higher total can hide a missed fallen wire | A newly missed danger blocks approval, whatever the total | Some mistakes must never be averaged away |
 

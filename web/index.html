@@ -299,7 +299,7 @@ function draw(state) {
     list.className = "plain";
     for (const step of steps) {
       const row = text("li", step.text, list);
-      if (step.always) text("small", " Always shown. A person wrote it, not the AI.", row);
+      if (step.always) text("small", " Always shown. This step is fixed, and no expert has reviewed it yet.", row);
       const source = document.createElement("details");
       text("summary", `Compare with ${step.citation}`, source);
       text("small", step.source, source);

@@ -13,7 +13,7 @@ JOBS = {
 }
 
 
-# Steps that no repair may leave out. A person wrote them, so they don't depend on what a model finds or forgets.
+# Steps that no repair may leave out. They are fixed in code, so they don't depend on what a model finds or forgets.
 DEAD_LINE = [
     {"text": "To work on a line as dead, first open every switch and connection that could feed it.", "citation": "OSHA 1910.269(m)(3)(ii)"},
     {"text": "Wait for the system operator's clearance, then test that there is no voltage.", "citation": "OSHA 1910.269(m)(3)(vi)"},

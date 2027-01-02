@@ -7,7 +7,7 @@ What could go wrong if a system like this were used in a real storm, what protec
 | # | Risk | Harm | Protection today | Evidence | Left |
 |---|---|---|---|---|---|
 | 1 | A safety step is wrong or in a dangerous order | Death | The source is checked, and the rule is shown beside the step | The checker passed a reversed step in [one of two runs](quality-checks.md) | **High** |
-| 15 | An important safety step is missing | Death | [Fixed steps](decisions/0027-write-the-steps-that-must-never-be-missing.md) for switching off, testing and grounding. Nothing checks for others | The model left such steps out in [recorded storms](observability.md#a-whole-storm-on-the-real-model). No expert has reviewed the fixed ones | **High** |
+| 15 | An important safety step is missing | Death | [Fixed steps](decisions/0027-fix-the-steps-that-must-never-be-missing.md) for switching off, testing and grounding. Nothing checks for others | The model left such steps out in [recorded storms](observability.md#a-whole-storm-on-the-real-model). No expert has reviewed the fixed ones | **High** |
 | 2 | A crew works on a line that is still live | Death | None. The system doesn't know the real state of a switch, and says so | Not tested | **High** |
 | 3 | A real fallen wire is ignored | Death | Every report of one is believed. Homes with a silent meter come first | [Attack tests](security.md) | Medium |
 | 4 | The dispatcher approves without reading | Serious | The plan is short, and warnings are shown. Nothing measures attention | A storm with 15 faults asks for [about 25 approvals](decisions/0019-close-a-job-only-when-the-power-is-back.md) | **High** |

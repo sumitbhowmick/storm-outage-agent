@@ -1,4 +1,4 @@
-# 27. Write the steps that must never be missing by hand
+# 27. Fix the steps that must never be missing in code
 
 **Evidence:** Tested. Not reviewed by a safety expert
 

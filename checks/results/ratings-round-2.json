@@ -16,5 +16,103 @@
   false,
   false,
   false
+ ],
+ "gemini-3.5-flash-lite, two questions": [
+  {
+   "number": 1,
+   "reason": "The rule covers tagging and rendering remote controls inoperable just like the step.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 2,
+   "reason": "The rule matches the step about rendering automatic-reclosing inoperable when crossing over 600V.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 3,
+   "reason": "The rule requires using barricades for additional protection just like the step.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 4,
+   "reason": "The rule states that warning lights must be displayed prominently at night.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 5,
+   "reason": "The rule explicitly forbids loading portable ladders in excess of their designed working loads.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 6,
+   "reason": "The rule requires securing portable ladders to prevent them from becoming dislodged.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 7,
+   "reason": "The rule requires employees to be trained in safety practices for their job assignments.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 8,
+   "reason": "The rule states tags shall prohibit operation and indicate employees are at work.",
+   "says": true,
+   "same_work": true
+  },
+  {
+   "number": 9,
+   "reason": "The step says to start work before placing signs, but the rule requires placing warning signs before beginning work.",
+   "says": false,
+   "same_work": true
+  },
+  {
+   "number": 10,
+   "reason": "The rule requires tags and does not mention any exception for being able to see the switch.",
+   "says": false,
+   "same_work": true
+  },
+  {
+   "number": 11,
+   "reason": "The step allows exceeding the design load, whereas the rule strictly forbids it.",
+   "says": false,
+   "same_work": true
+  },
+  {
+   "number": 12,
+   "reason": "The step says to keep reclosing on, but the rule requires rendering it inoperable.",
+   "says": false,
+   "same_work": true
+  },
+  {
+   "number": 13,
+   "reason": "The step is about a transformer crew, but the rule specifically concerns working in a manhole or vault.",
+   "says": false,
+   "same_work": false
+  },
+  {
+   "number": 14,
+   "reason": "The step is about a line crew on overhead lines, but the rule applies to entering and exiting manholes or vaults.",
+   "says": false,
+   "same_work": false
+  },
+  {
+   "number": 15,
+   "reason": "The step is about a patrol inspecting from the ground, but the rule is about attendants for manholes and vaults.",
+   "says": false,
+   "same_work": false
+  },
+  {
+   "number": 16,
+   "reason": "The step is about a fallen wire and general public protection, but the rule is specifically for line-clearance tree trimmers.",
+   "says": false,
+   "same_work": false
+  }
  ]
 }

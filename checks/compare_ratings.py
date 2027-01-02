@@ -53,7 +53,7 @@ def main():
             f"{i}. Job: {JOBS[c['job']]}\n   Step: {c['step']}\n   Rule: {' '.join(text_of[c['citation']].split())}" for i, c in enumerate(cases, 1)
         )
         for name in (GEMINI_MODEL, JUDGE_MODEL):
-            model = Gemini(os.environ["GEMINI_API_KEY"], name)
+            model = Gemini(os.environ["GEMINI_API_KEY"], name, timeout_seconds=120 if name == JUDGE_MODEL else 30)  # the judge thinks longer
             if f"{name}, two questions" not in saved:
                 try:
                     answers = {r.number: r.model_dump() for r in model.ask(RATER, listed, Ratings).ratings}
@@ -69,6 +69,8 @@ def main():
                     saved[f"{name}, as used in the workflow"] = fits
                 else:
                     print(f"{name}: no answer as used in the workflow")
+            if model.answered:
+                print(f"{name}: answered by {', '.join(model.answered)}, {[round(c['seconds'], 1) for c in model.log]} seconds")
             SAVED.write_text(json.dumps(saved, indent=1), encoding="utf-8")
 
     def both(rating):
